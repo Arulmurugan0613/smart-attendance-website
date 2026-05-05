@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance - Smart Attendance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <h1 class="logo">📸 Smart Attendance</h1>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/enroll">Enroll</a></li>
+                <li><a href="/attendance" class="active">Mark Attendance</a></li>
+                <li><a href="/reports">Reports</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h2>Mark Attendance</h2>
+            <p>Face the camera to mark your attendance automatically</p>
+        </div>
+
+        <div class="attendance-container">
+            <div class="video-section">
+                <div class="video-wrapper">
+                    <img id="video-feed" src="/api/video_feed" alt="Video Feed">
+                </div>
+                
+                <div class="detected-faces" id="detected-faces">
+                    <h3>Detected Faces</h3>
+                    <div id="faces-list" class="faces-list">
+                        <p class="no-data">No faces detected yet</p>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button id="mark-attendance-btn" class="btn btn-success" disabled>
+                        Mark Attendance
+                    </button>
+                </div>
+
+                <div id="message" class="message"></div>
+            </div>
+
+            <div class="today-attendance">
+                <h3>Today's Attendance</h3>
+                <div class="attendance-stats">
+                    <div class="stat">
+                        <span class="stat-label">Date:</span>
+                        <span class="stat-value" id="today-date">-</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Total Present:</span>
+                        <span class="stat-value" id="total-present">0</span>
+                    </div>
+                </div>
+                
+                <div id="attendance-list" class="attendance-list">
+                    <p class="loading">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 Smart Attendance System</p>
+        </div>
+    </footer>
+
+    <script>
+        const markAttendanceBtn = document.getElementById('mark-attendance-btn');
+        const facesListDiv = document.getElementById('faces-list');
+        const messageDiv = document.getElementById('message');
+        const attendanceListDiv = document.getElementById('attendance-list');
+        const todayDateSpan = document.getElementById('today-date');
+        const totalPresentSpan = document.getElementById('total-present');
+
+        let detectedFaces = new Set();
+        let selectedFace = null;
+
+        // Simulate face detection (in real implementation, this would come from backend)
+        // For now, we'll use a simple approach where user clicks to mark attendance
+        
+        // Mark attendance
+        markAttendanceBtn.addEventListener('click', async () => {
+            if (!selectedFace) {
+                showMessage('No face selected', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/mark_attendance', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name: selectedFace })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage(data.message, 'success');
+                    loadTodayAttendance();
+                    selectedFace = null;
+                    markAttendanceBtn.disabled = true;
+                } else {
+                    showMessage(data.message, 'warning');
+                }
+            } catch (error) {
+                showMessage('Error marking attendance: ' + error.message, 'error');
+            }
+        });
+
+        // Load today's attendance
+        async function loadTodayAttendance() {
+            try {
+                const response = await fetch('/api/today_attendance');
+                const data = await response.json();
+                
+                todayDateSpan.textContent = data.date;
+                totalPresentSpan.textContent = data.count;
+                
+                attendanceListDiv.innerHTML = '';
+                
+                if (data.records.length === 0) {
+                    attendanceListDiv.innerHTML = '<p class="no-data">No attendance marked yet</p>';
+                } else {
+                    data.records.forEach(record => {
+                        const item = document.createElement('div');
+                        item.className = 'attendance-item';
+                        item.innerHTML = `
+                            <div class="attendance-icon">✅</div>
+                            <div class="attendance-info">
+                                <div class="attendance-name">${record.Name}</div>
+                                <div class="attendance-time">${record.Time}</div>
+                            </div>
+                        `;
+                        attendanceListDiv.appendChild(item);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading attendance:', error);
+                attendanceListDiv.innerHTML = '<p class="error">Error loading attendance</p>';
+            }
+        }
+
+        // Manual face selection (simplified for web version)
+        async function loadKnownFaces() {
+            try {
+                const response = await fetch('/api/known_faces');
+                const data = await response.json();
+                
+                facesListDiv.innerHTML = '';
+                
+                if (data.faces.length === 0) {
+                    facesListDiv.innerHTML = '<p class="no-data">No enrolled faces. Please enroll first.</p>';
+                } else {
+                    data.faces.forEach(face => {
+                        const item = document.createElement('div');
+                        item.className = 'face-item';
+                        item.innerHTML = `
+                            <div class="face-icon">👤</div>
+                            <div class="face-name">${face.name}</div>
+                        `;
+                        item.addEventListener('click', () => {
+                            // Remove previous selection
+                            document.querySelectorAll('.face-item').forEach(el => {
+                                el.classList.remove('selected');
+                            });
+                            
+                            // Select this face
+                            item.classList.add('selected');
+                            selectedFace = face.name;
+                            markAttendanceBtn.disabled = false;
+                        });
+                        facesListDiv.appendChild(item);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading faces:', error);
+            }
+        }
+
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Load data on page load
+        loadTodayAttendance();
+        loadKnownFaces();
+
+        // Refresh attendance every 10 seconds
+        setInterval(loadTodayAttendance, 10000);
+    </script>
+</body>
+</html>

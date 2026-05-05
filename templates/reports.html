@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Smart Attendance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <h1 class="logo">📸 Smart Attendance</h1>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/enroll">Enroll</a></li>
+                <li><a href="/attendance">Mark Attendance</a></li>
+                <li><a href="/reports" class="active">Reports</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h2>Attendance Reports</h2>
+            <p>View and download attendance records</p>
+        </div>
+
+        <div class="reports-container">
+            <div class="report-summary">
+                <h3>Today's Summary</h3>
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <div class="summary-icon">📅</div>
+                        <div class="summary-value" id="report-date">-</div>
+                        <div class="summary-label">Date</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-icon">👥</div>
+                        <div class="summary-value" id="total-enrolled">-</div>
+                        <div class="summary-label">Total Enrolled</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-icon">✅</div>
+                        <div class="summary-value" id="total-present">-</div>
+                        <div class="summary-label">Present Today</div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="summary-icon">📊</div>
+                        <div class="summary-value" id="attendance-percentage">-</div>
+                        <div class="summary-label">Attendance %</div>
+                    </div>
+                </div>
+
+                <div class="download-section">
+                    <button id="download-btn" class="btn btn-primary">
+                        📥 Download Today's Report (CSV)
+                    </button>
+                </div>
+            </div>
+
+            <div class="report-details">
+                <h3>Attendance Details</h3>
+                <div class="table-container">
+                    <table id="attendance-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Name</th>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-tbody">
+                            <tr>
+                                <td colspan="5" class="loading">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="absent-list">
+                <h3>Absent Today</h3>
+                <div id="absent-list-content" class="absent-grid">
+                    <p class="loading">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 Smart Attendance System</p>
+        </div>
+    </footer>
+
+    <script>
+        const downloadBtn = document.getElementById('download-btn');
+        const reportDateSpan = document.getElementById('report-date');
+        const totalEnrolledSpan = document.getElementById('total-enrolled');
+        const totalPresentSpan = document.getElementById('total-present');
+        const attendancePercentageSpan = document.getElementById('attendance-percentage');
+        const attendanceTbody = document.getElementById('attendance-tbody');
+        const absentListContent = document.getElementById('absent-list-content');
+
+        // Download report
+        downloadBtn.addEventListener('click', () => {
+            window.location.href = '/api/download_report';
+        });
+
+        // Load report data
+        async function loadReportData() {
+            try {
+                // Load today's attendance
+                const attendanceResponse = await fetch('/api/today_attendance');
+                const attendanceData = await attendanceResponse.json();
+
+                // Load known faces
+                const facesResponse = await fetch('/api/known_faces');
+                const facesData = await facesResponse.json();
+
+                // Update summary
+                const today = new Date().toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric' 
+                });
+                reportDateSpan.textContent = today;
+                totalEnrolledSpan.textContent = facesData.faces.length;
+                totalPresentSpan.textContent = attendanceData.count;
+
+                // Calculate percentage
+                const percentage = facesData.faces.length > 0 
+                    ? Math.round((attendanceData.count / facesData.faces.length) * 100)
+                    : 0;
+                attendancePercentageSpan.textContent = percentage + '%';
+
+                // Update attendance table
+                attendanceTbody.innerHTML = '';
+                
+                if (attendanceData.records.length === 0) {
+                    attendanceTbody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="no-data">No attendance records for today</td>
+                        </tr>
+                    `;
+                } else {
+                    attendanceData.records.forEach((record, index) => {
+                        const row = document.createElement('tr');
+                        row.innerHTML = `
+                            <td>${index + 1}</td>
+                            <td>${record.Name}</td>
+                            <td>${record.Date}</td>
+                            <td>${record.Time}</td>
+                            <td><span class="status-badge status-present">Present</span></td>
+                        `;
+                        attendanceTbody.appendChild(row);
+                    });
+                }
+
+                // Calculate absent list
+                const presentNames = new Set(attendanceData.records.map(r => r.Name));
+                const absentFaces = facesData.faces.filter(face => !presentNames.has(face.name));
+
+                absentListContent.innerHTML = '';
+                
+                if (absentFaces.length === 0) {
+                    absentListContent.innerHTML = '<p class="no-data">Everyone is present! 🎉</p>';
+                } else {
+                    absentFaces.forEach(face => {
+                        const card = document.createElement('div');
+                        card.className = 'absent-card';
+                        card.innerHTML = `
+                            <div class="absent-icon">❌</div>
+                            <div class="absent-name">${face.name}</div>
+                        `;
+                        absentListContent.appendChild(card);
+                    });
+                }
+
+            } catch (error) {
+                console.error('Error loading report data:', error);
+                attendanceTbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="error">Error loading data</td>
+                    </tr>
+                `;
+            }
+        }
+
+        // Load data on page load
+        loadReportData();
+
+        // Refresh every 30 seconds
+        setInterval(loadReportData, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Open Smart Attendance Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            background: white;
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+        }
+        .link-box {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        a {
+            display: block;
+            padding: 15px 30px;
+            margin: 10px 0;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+        a:hover {
+            background: #5568d3;
+            transform: scale(1.05);
+        }
+        .status {
+            color: #48bb78;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .note {
+            color: #718096;
+            font-size: 14px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎉 Smart Attendance Demo</h1>
+        <div class="status">✅ Server is Running!</div>
+        
+        <div class="link-box">
+            <p><strong>Click any link below to open the demo:</strong></p>
+            
+            <a href="http://localhost:5000" target="_blank">
+                Open Demo (localhost)
+            </a>
+            
+            <a href="http://127.0.0.1:5000" target="_blank">
+                Open Demo (127.0.0.1)
+            </a>
+            
+            <a href="http://10.34.24.129:5000" target="_blank">
+                Open Demo (Network IP)
+            </a>
+        </div>
+        
+        <div class="note">
+            <p>⚠️ Make sure the server is running (app_demo.py)</p>
+            <p>📝 Demo users: Arul, Kavin, Murugan</p>
+        </div>
+    </div>
+    
+    <script>
+        // Auto-redirect after 3 seconds
+        setTimeout(function() {
+            window.location.href = 'http://localhost:5000';
+        }, 3000);
+    </script>
+</body>
+</html>

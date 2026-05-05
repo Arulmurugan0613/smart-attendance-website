@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enroll - Smart Attendance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <h1 class="logo">📸 Smart Attendance</h1>
+            <ul class="nav-links">
+                <li><a href="/">Home</a></li>
+                <li><a href="/enroll" class="active">Enroll</a></li>
+                <li><a href="/attendance">Mark Attendance</a></li>
+                <li><a href="/reports">Reports</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h2>Enroll New Person</h2>
+            <p>Capture face images to register a new person in the system</p>
+        </div>
+
+        <div class="enroll-container">
+            <div class="enroll-form">
+                <div class="form-group">
+                    <label for="person-name">Person Name</label>
+                    <input type="text" id="person-name" placeholder="Enter full name" 
+                           pattern="[a-zA-Z0-9 _-]+" maxlength="50" required>
+                    <small>Only letters, numbers, spaces, hyphens, and underscores allowed</small>
+                </div>
+
+                <div class="camera-section">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas" style="display: none;"></canvas>
+                </div>
+
+                <div class="capture-info">
+                    <p>Captured Images: <span id="capture-count">0</span>/5</p>
+                    <div class="thumbnails" id="thumbnails"></div>
+                </div>
+
+                <div class="button-group">
+                    <button id="start-camera-btn" class="btn btn-primary">Start Camera</button>
+                    <button id="capture-btn" class="btn btn-success" disabled>Capture Image</button>
+                    <button id="enroll-btn" class="btn btn-primary" disabled>Enroll Person</button>
+                    <button id="reset-btn" class="btn btn-secondary">Reset</button>
+                </div>
+
+                <div id="message" class="message"></div>
+            </div>
+
+            <div class="enrolled-list">
+                <h3>Enrolled People</h3>
+                <div id="enrolled-people" class="enrolled-grid">
+                    <p class="loading">Loading...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 Smart Attendance System</p>
+        </div>
+    </footer>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const startCameraBtn = document.getElementById('start-camera-btn');
+        const captureBtn = document.getElementById('capture-btn');
+        const enrollBtn = document.getElementById('enroll-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const personNameInput = document.getElementById('person-name');
+        const captureCountSpan = document.getElementById('capture-count');
+        const thumbnailsDiv = document.getElementById('thumbnails');
+        const messageDiv = document.getElementById('message');
+
+        let stream = null;
+        let capturedImages = [];
+
+        // Start camera
+        startCameraBtn.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480 } 
+                });
+                video.srcObject = stream;
+                captureBtn.disabled = false;
+                startCameraBtn.disabled = true;
+                showMessage('Camera started', 'success');
+            } catch (error) {
+                showMessage('Error accessing camera: ' + error.message, 'error');
+            }
+        });
+
+        // Capture image
+        captureBtn.addEventListener('click', () => {
+            if (capturedImages.length >= 5) {
+                showMessage('Maximum 5 images captured', 'warning');
+                return;
+            }
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0);
+            
+            const imageData = canvas.toDataURL('image/jpeg');
+            capturedImages.push(imageData);
+            
+            // Add thumbnail
+            const img = document.createElement('img');
+            img.src = imageData;
+            img.className = 'thumbnail';
+            thumbnailsDiv.appendChild(img);
+            
+            captureCountSpan.textContent = capturedImages.length;
+            
+            if (capturedImages.length >= 5) {
+                captureBtn.disabled = true;
+                enrollBtn.disabled = false;
+                showMessage('5 images captured. Ready to enroll!', 'success');
+            } else {
+                showMessage(`Image ${capturedImages.length} captured`, 'success');
+            }
+        });
+
+        // Enroll person
+        enrollBtn.addEventListener('click', async () => {
+            const name = personNameInput.value.trim();
+            
+            if (!name) {
+                showMessage('Please enter a name', 'error');
+                return;
+            }
+
+            if (capturedImages.length === 0) {
+                showMessage('Please capture at least one image', 'error');
+                return;
+            }
+
+            enrollBtn.disabled = true;
+            showMessage('Enrolling...', 'info');
+
+            // Enroll each image
+            let successCount = 0;
+            for (let i = 0; i < capturedImages.length; i++) {
+                try {
+                    const blob = await fetch(capturedImages[i]).then(r => r.blob());
+                    const formData = new FormData();
+                    formData.append('name', name);
+                    formData.append('image', blob, 'face.jpg');
+
+                    const response = await fetch('/api/enroll', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        successCount++;
+                    }
+                } catch (error) {
+                    console.error('Error enrolling image:', error);
+                }
+            }
+
+            if (successCount > 0) {
+                showMessage(`Successfully enrolled ${successCount} images for ${name}!`, 'success');
+                resetForm();
+                loadEnrolledPeople();
+            } else {
+                showMessage('Enrollment failed. Please try again.', 'error');
+                enrollBtn.disabled = false;
+            }
+        });
+
+        // Reset form
+        resetBtn.addEventListener('click', () => {
+            resetForm();
+        });
+
+        function resetForm() {
+            capturedImages = [];
+            thumbnailsDiv.innerHTML = '';
+            captureCountSpan.textContent = '0';
+            personNameInput.value = '';
+            captureBtn.disabled = false;
+            enrollBtn.disabled = true;
+        }
+
+        function showMessage(text, type) {
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Load enrolled people
+        async function loadEnrolledPeople() {
+            try {
+                const response = await fetch('/api/known_faces');
+                const data = await response.json();
+                
+                const enrolledDiv = document.getElementById('enrolled-people');
+                enrolledDiv.innerHTML = '';
+                
+                if (data.faces.length === 0) {
+                    enrolledDiv.innerHTML = '<p class="no-data">No enrolled people yet</p>';
+                } else {
+                    data.faces.forEach(face => {
+                        const card = document.createElement('div');
+                        card.className = 'enrolled-card';
+                        card.innerHTML = `
+                            <div class="enrolled-icon">👤</div>
+                            <div class="enrolled-name">${face.name}</div>
+                            <div class="enrolled-count">${face.image_count} images</div>
+                        `;
+                        enrolledDiv.appendChild(card);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading enrolled people:', error);
+            }
+        }
+
+        // Load enrolled people on page load
+        loadEnrolledPeople();
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>
