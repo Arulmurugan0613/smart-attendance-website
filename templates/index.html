@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <h1 class="logo">📸 Smart Attendance</h1>
+            <ul class="nav-links">
+                <li><a href="/" class="active">Home</a></li>
+                <li><a href="/enroll">Enroll Face</a></li>
+                <li><a href="/attendance">Attendance</a></li>
+                <li><a href="/reports">Reports</a></li>
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/admin">Admin</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/logout" style="color:#e53e3e;">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="hero">
+            <h2>Welcome to Smart Attendance System</h2>
+            <p>Automated face recognition-based attendance tracking</p>
+        </div>
+
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">👤</div>
+                <h3>Enroll Faces</h3>
+                <p>Register new people by capturing their face images</p>
+                <a href="/enroll" class="btn btn-primary">Enroll Now</a>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">✅</div>
+                <h3>Mark Attendance</h3>
+                <p>Automatic attendance marking using face recognition</p>
+                <a href="/attendance" class="btn btn-primary">Mark Attendance</a>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>View Reports</h3>
+                <p>View and download attendance reports</p>
+                <a href="/reports" class="btn btn-primary">View Reports</a>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <h3>System Statistics</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="known-faces-count">-</div>
+                    <div class="stat-label">Enrolled Faces</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="today-attendance-count">-</div>
+                    <div class="stat-label">Today's Attendance</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h3>How It Works</h3>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h4>Enroll</h4>
+                    <p>Capture face images of people to register them in the system</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h4>Recognize</h4>
+                    <p>System automatically detects and recognizes faces in real-time</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h4>Track</h4>
+                    <p>Attendance is marked automatically with timestamp</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <h4>Report</h4>
+                    <p>View and download attendance reports anytime</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 Smart Attendance System | Face Recognition Technology</p>
+        </div>
+    </footer>
+
+    <script>
+        // Load statistics
+        async function loadStats() {
+            try {
+                // Load known faces count
+                const facesResponse = await fetch('/api/known_faces');
+                const facesData = await facesResponse.json();
+                document.getElementById('known-faces-count').textContent = facesData.faces.length;
+
+                // Load today's attendance count
+                const attendanceResponse = await fetch('/api/today_attendance');
+                const attendanceData = await attendanceResponse.json();
+                document.getElementById('today-attendance-count').textContent = attendanceData.count;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        // Load stats on page load
+        loadStats();
+    </script>
+</body>
+</html>
