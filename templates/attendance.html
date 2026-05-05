@@ -3,207 +3,514 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mark Attendance - Smart Attendance System</title>
+    <title>Attendance - Smart Attendance System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* ── Date bar ── */
+        .date-bar {
+            background: white;
+            border-radius: 14px;
+            padding: 18px 28px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 14px rgba(0,0,0,.07);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .date-left { display:flex; align-items:center; gap:14px; }
+        .date-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: linear-gradient(135deg,#667eea,#764ba2);
+            display: flex; align-items:center; justify-content:center;
+            font-size: 22px; flex-shrink:0;
+        }
+        .date-info .date-label { font-size:12px; color:#718096; font-weight:600; }
+        .date-info .date-value { font-size:20px; font-weight:800; color:#2d3748; }
+        .date-info .date-day   { font-size:13px; color:#667eea; font-weight:600; }
+
+        /* Manual date override */
+        .date-override {
+            display: flex; align-items:center; gap:10px; flex-wrap:wrap;
+        }
+        .date-override label { font-size:13px; color:#718096; font-weight:600; }
+        .date-input {
+            padding: 8px 12px; border: 2px solid #e2e8f0;
+            border-radius: 10px; font-size:14px; cursor:pointer;
+            transition: border-color .2s;
+        }
+        .date-input:focus { outline:none; border-color:#667eea; }
+        .today-btn {
+            padding: 8px 16px; background:#667eea; color:white;
+            border:none; border-radius:10px; font-size:13px;
+            font-weight:700; cursor:pointer; transition:background .2s;
+        }
+        .today-btn:hover { background:#5568d3; }
+
+        /* ── Summary bar ── */
+        .summary-bar {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .sum-card {
+            border-radius: 12px; padding: 16px 10px;
+            text-align: center; color: white; font-weight:700;
+            cursor: pointer; transition: transform .2s, box-shadow .2s;
+        }
+        .sum-card:hover { transform:translateY(-3px); box-shadow:0 6px 18px rgba(0,0,0,.15); }
+        .sum-card .sn { font-size:30px; line-height:1; }
+        .sum-card .sl { font-size:11px; margin-top:4px; opacity:.9; }
+        .sc-present    { background:linear-gradient(135deg,#48bb78,#38a169); }
+        .sc-absent     { background:linear-gradient(135deg,#fc8181,#e53e3e); }
+        .sc-onduty     { background:linear-gradient(135deg,#63b3ed,#3182ce); }
+        .sc-leave      { background:linear-gradient(135deg,#f6ad55,#dd6b20); }
+        .sc-permission { background:linear-gradient(135deg,#b794f4,#805ad5); }
+
+        /* ── Table card ── */
+        .table-card {
+            background: white; border-radius: 16px;
+            padding: 24px; box-shadow: 0 5px 20px rgba(0,0,0,.08);
+        }
+        .table-top {
+            display: flex; justify-content:space-between;
+            align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;
+        }
+        .table-top h3 { color:#667eea; margin:0; font-size:18px; }
+        .top-actions { display:flex; gap:10px; flex-wrap:wrap; }
+
+        .att-table { width:100%; border-collapse:collapse; }
+        .att-table th {
+            background:#667eea; color:white;
+            padding:12px 14px; text-align:left; font-size:13px;
+        }
+        .att-table th:first-child { border-radius:8px 0 0 0; }
+        .att-table th:last-child  { border-radius:0 8px 0 0; }
+        .att-table td {
+            padding:10px 14px; border-bottom:1px solid #f0f4f8;
+            font-size:13px; vertical-align:middle;
+        }
+        .att-table tr:last-child td { border-bottom:none; }
+        .att-table tr:hover td { background:#f7fafc; }
+
+        /* avatar */
+        .stu-photo {
+            width:40px; height:40px; border-radius:50%;
+            object-fit:cover; border:2px solid #667eea;
+        }
+        .stu-ph {
+            width:40px; height:40px; border-radius:50%;
+            background:linear-gradient(135deg,#667eea,#764ba2);
+            display:inline-flex; align-items:center; justify-content:center;
+            font-size:18px; border:2px solid #667eea;
+        }
+
+        /* status badge */
+        .sbadge {
+            padding:4px 12px; border-radius:20px;
+            font-size:12px; font-weight:700; display:inline-block;
+        }
+        .sb-Present    { background:#c6f6d5; color:#22543d; }
+        .sb-Absent     { background:#fed7d7; color:#742a2a; }
+        .sb-On\ Duty   { background:#bee3f8; color:#2c5282; }
+        .sb-Leave      { background:#feebc8; color:#7c2d12; }
+        .sb-Permission { background:#e9d8fd; color:#44337a; }
+
+        /* status select */
+        .ssel {
+            padding:5px 10px; border-radius:8px;
+            border:2px solid #e2e8f0; font-size:13px;
+            cursor:pointer; background:white;
+            transition:border-color .2s;
+        }
+        .ssel:focus { outline:none; border-color:#667eea; }
+
+        /* save btn */
+        .sbtn {
+            padding:6px 14px; border-radius:8px; border:none;
+            background:#667eea; color:white; font-size:13px;
+            font-weight:700; cursor:pointer; transition:background .2s;
+        }
+        .sbtn:hover { background:#5568d3; }
+
+        /* duplicate warning */
+        .dup-warn {
+            font-size:11px; color:#dd6b20; margin-top:3px;
+        }
+
+        /* ── Toast ── */
+        #toast {
+            position:fixed; bottom:28px; right:28px;
+            padding:13px 22px; border-radius:12px;
+            font-size:14px; font-weight:700; color:white;
+            box-shadow:0 4px 20px rgba(0,0,0,.25);
+            display:none; z-index:9999;
+            animation:slideUp .3s ease;
+        }
+        @keyframes slideUp {
+            from{transform:translateY(16px);opacity:0}
+            to  {transform:translateY(0);   opacity:1}
+        }
+        .t-success{background:#38a169}
+        .t-warning{background:#dd6b20}
+        .t-error  {background:#e53e3e}
+        .t-info   {background:#3182ce}
+
+        @media(max-width:768px){
+            .summary-bar{grid-template-columns:repeat(3,1fr)}
+            .date-bar{flex-direction:column;align-items:flex-start}
+        }
+        @media(max-width:480px){
+            .summary-bar{grid-template-columns:repeat(2,1fr)}
+        }
+    </style>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="container">
-            <h1 class="logo">📸 Smart Attendance</h1>
-            <ul class="nav-links">
-                <li><a href="/">Home</a></li>
-                <li><a href="/enroll">Enroll</a></li>
-                <li><a href="/attendance" class="active">Mark Attendance</a></li>
-                <li><a href="/reports">Reports</a></li>
-            </ul>
-        </div>
-    </nav>
-
+<nav class="navbar">
     <div class="container">
-        <div class="page-header">
-            <h2>Mark Attendance</h2>
-            <p>Face the camera to mark your attendance automatically</p>
+        <h1 class="logo">📸 Smart Attendance</h1>
+        <ul class="nav-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/enroll">Enroll Face</a></li>
+            <li><a href="/attendance" class="active">Attendance</a></li>
+            <li><a href="/reports">Reports</a></li>
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/admin">Admin</a></li>
+            <li><a href="/about">About</a></li>
+            <li><a href="/logout" style="color:#e53e3e;">Logout</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="page-header">
+        <h2>✅ Mark Attendance</h2>
+        <p>Auto-loaded with today's date — override if needed</p>
+    </div>
+
+    <!-- ── Date bar ── -->
+    <div class="date-bar">
+        <div class="date-left">
+            <div class="date-icon">📅</div>
+            <div class="date-info">
+                <div class="date-label">ATTENDANCE DATE</div>
+                <div class="date-value" id="display-date">—</div>
+                <div class="date-day"  id="display-day">—</div>
+            </div>
         </div>
-
-        <div class="attendance-container">
-            <div class="video-section">
-                <div class="video-wrapper">
-                    <img id="video-feed" src="/api/video_feed" alt="Video Feed">
-                </div>
-                
-                <div class="detected-faces" id="detected-faces">
-                    <h3>Detected Faces</h3>
-                    <div id="faces-list" class="faces-list">
-                        <p class="no-data">No faces detected yet</p>
-                    </div>
-                </div>
-
-                <div class="controls">
-                    <button id="mark-attendance-btn" class="btn btn-success" disabled>
-                        Mark Attendance
-                    </button>
-                </div>
-
-                <div id="message" class="message"></div>
-            </div>
-
-            <div class="today-attendance">
-                <h3>Today's Attendance</h3>
-                <div class="attendance-stats">
-                    <div class="stat">
-                        <span class="stat-label">Date:</span>
-                        <span class="stat-value" id="today-date">-</span>
-                    </div>
-                    <div class="stat">
-                        <span class="stat-label">Total Present:</span>
-                        <span class="stat-value" id="total-present">0</span>
-                    </div>
-                </div>
-                
-                <div id="attendance-list" class="attendance-list">
-                    <p class="loading">Loading...</p>
-                </div>
-            </div>
+        <div class="date-override">
+            <label for="date-picker">Change date:</label>
+            <input type="date" id="date-picker" class="date-input">
+            <button class="today-btn" onclick="goToday()">📅 Today</button>
         </div>
     </div>
 
-    <footer>
-        <div class="container">
-            <p>&copy; 2026 Smart Attendance System</p>
+    <!-- ── Summary bar ── -->
+    <div class="summary-bar">
+        <div class="sum-card sc-present"    onclick="filterTable('Present')">
+            <div class="sn" id="cnt-present">0</div>
+            <div class="sl">✅ Present</div>
         </div>
-    </footer>
+        <div class="sum-card sc-absent"     onclick="filterTable('Absent')">
+            <div class="sn" id="cnt-absent">0</div>
+            <div class="sl">❌ Absent</div>
+        </div>
+        <div class="sum-card sc-onduty"     onclick="filterTable('On Duty')">
+            <div class="sn" id="cnt-onduty">0</div>
+            <div class="sl">🔵 On Duty</div>
+        </div>
+        <div class="sum-card sc-leave"      onclick="filterTable('Leave')">
+            <div class="sn" id="cnt-leave">0</div>
+            <div class="sl">🟠 Leave</div>
+        </div>
+        <div class="sum-card sc-permission" onclick="filterTable('Permission')">
+            <div class="sn" id="cnt-permission">0</div>
+            <div class="sl">🟣 Permission</div>
+        </div>
+    </div>
 
-    <script>
-        const markAttendanceBtn = document.getElementById('mark-attendance-btn');
-        const facesListDiv = document.getElementById('faces-list');
-        const messageDiv = document.getElementById('message');
-        const attendanceListDiv = document.getElementById('attendance-list');
-        const todayDateSpan = document.getElementById('today-date');
-        const totalPresentSpan = document.getElementById('total-present');
+    <!-- ── Table ── -->
+    <div class="table-card">
+        <div class="table-top">
+            <h3>👥 Students
+                <span id="filter-label"
+                      style="font-size:13px;color:#718096;font-weight:400;"></span>
+            </h3>
+            <div class="top-actions">
+                <button class="btn btn-success"
+                        style="font-size:13px;padding:8px 16px;"
+                        onclick="markAllPresent()">
+                    ✅ Mark All Present
+                </button>
+                <button class="btn btn-secondary"
+                        style="font-size:13px;padding:8px 16px;"
+                        onclick="clearFilter()">
+                    🔄 Show All
+                </button>
+                <a id="dl-btn" href="#" class="btn btn-primary"
+                   style="font-size:13px;padding:8px 16px;text-decoration:none;">
+                    📥 Download CSV
+                </a>
+            </div>
+        </div>
 
-        let detectedFaces = new Set();
-        let selectedFace = null;
+        <div style="overflow-x:auto;">
+            <table class="att-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Photo</th>
+                        <th>Name</th>
+                        <th>Status</th>
+                        <th>Time</th>
+                        <th>Change Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="att-tbody">
+                    <tr><td colspan="7"
+                            style="text-align:center;padding:30px;color:#718096;">
+                        Loading...
+                    </td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
-        // Simulate face detection (in real implementation, this would come from backend)
-        // For now, we'll use a simple approach where user clicks to mark attendance
-        
-        // Mark attendance
-        markAttendanceBtn.addEventListener('click', async () => {
-            if (!selectedFace) {
-                showMessage('No face selected', 'error');
-                return;
-            }
+<div id="toast"></div>
 
-            try {
-                const response = await fetch('/api/mark_attendance', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ name: selectedFace })
-                });
+<footer>
+    <div class="container">
+        <p>&copy; 2026 Smart Attendance System</p>
+    </div>
+</footer>
 
-                const data = await response.json();
-                
-                if (data.success) {
-                    showMessage(data.message, 'success');
-                    loadTodayAttendance();
-                    selectedFace = null;
-                    markAttendanceBtn.disabled = true;
-                } else {
-                    showMessage(data.message, 'warning');
-                }
-            } catch (error) {
-                showMessage('Error marking attendance: ' + error.message, 'error');
-            }
+<script>
+    // ── State ──────────────────────────────────────────────────────────────
+    const STATUSES = ['Present','Absent','On Duty','Leave','Permission'];
+    const DAYS     = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const MONTHS   = ['January','February','March','April','May','June',
+                      'July','August','September','October','November','December'];
+
+    let selectedDate = todayStr();
+    let studentData  = [];
+    let activeFilter = null;
+
+    // ── Helpers ────────────────────────────────────────────────────────────
+    function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function formatDisplay(dateStr) {
+        const d = new Date(dateStr + 'T00:00:00');
+        return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function getDayName(dateStr) {
+        const d = new Date(dateStr + 'T00:00:00');
+        const isToday = dateStr === todayStr();
+        return DAYS[d.getDay()] + (isToday ? ' — Today' : '');
+    }
+
+    function toast(msg, type='success') {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className   = `t-${type}`;
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 3500);
+    }
+
+    // ── Date bar ───────────────────────────────────────────────────────────
+    function updateDateBar(dateStr) {
+        document.getElementById('display-date').textContent = formatDisplay(dateStr);
+        document.getElementById('display-day').textContent  = getDayName(dateStr);
+        document.getElementById('date-picker').value        = dateStr;
+        document.getElementById('dl-btn').href = `/api/download_report?date=${dateStr}`;
+    }
+
+    function goToday() {
+        selectedDate = todayStr();
+        activeFilter = null;
+        updateDateBar(selectedDate);
+        loadAttendance(selectedDate);
+    }
+
+    document.getElementById('date-picker').addEventListener('change', function() {
+        selectedDate = this.value;
+        activeFilter = null;
+        updateDateBar(selectedDate);
+        loadAttendance(selectedDate);
+    });
+
+    // ── Load attendance ────────────────────────────────────────────────────
+    async function loadAttendance(date) {
+        try {
+            const res  = await fetch(`/api/attendance_by_date?date=${date}`);
+            const data = await res.json();
+            studentData = data.records;
+
+            // Update summary counts
+            const c = data.counts || {};
+            document.getElementById('cnt-present').textContent    = c['Present']    || 0;
+            document.getElementById('cnt-absent').textContent     = c['Absent']     || 0;
+            document.getElementById('cnt-onduty').textContent     = c['On Duty']    || 0;
+            document.getElementById('cnt-leave').textContent      = c['Leave']      || 0;
+            document.getElementById('cnt-permission').textContent = c['Permission'] || 0;
+
+            renderTable(activeFilter);
+        } catch(e) {
+            console.error(e);
+        }
+    }
+
+    // ── Render table ───────────────────────────────────────────────────────
+    function renderTable(filter) {
+        const tbody = document.getElementById('att-tbody');
+        const label = document.getElementById('filter-label');
+        tbody.innerHTML = '';
+
+        const rows = filter
+            ? studentData.filter(s => s.status === filter)
+            : studentData;
+
+        label.textContent = filter ? `— showing: ${filter}` : '';
+
+        if (rows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7"
+                style="text-align:center;padding:30px;color:#718096;">
+                ${filter ? `No students with status "${filter}"` : 'No students enrolled yet'}
+            </td></tr>`;
+            return;
+        }
+
+        rows.forEach((stu, idx) => {
+            const tr = document.createElement('tr');
+            tr.id = `row-${stu.name}`;
+
+            const photoHTML = stu.has_photo
+                ? `<img src="${stu.photo_url}" class="stu-photo" alt="${stu.name}">`
+                : `<div class="stu-ph">👤</div>`;
+
+            const opts = STATUSES.map(s =>
+                `<option value="${s}" ${s===stu.status?'selected':''}>${s}</option>`
+            ).join('');
+
+            const dupWarn = stu.time
+                ? `<div class="dup-warn" id="dup-${stu.name}">
+                       ⚠️ Marked at ${stu.time} — Save will update
+                   </div>`
+                : `<div class="dup-warn" id="dup-${stu.name}" style="display:none;"></div>`;
+
+            tr.innerHTML = `
+                <td>${idx+1}</td>
+                <td>${photoHTML}</td>
+                <td><strong>${stu.name}</strong></td>
+                <td>
+                    <span class="sbadge sb-${stu.status}"
+                          id="badge-${stu.name}">${stu.status}</span>
+                </td>
+                <td id="time-${stu.name}" style="color:#718096;">
+                    ${stu.time || '—'}
+                </td>
+                <td>
+                    <select class="ssel" id="sel-${stu.name}"
+                            onchange="onSelChange('${stu.name}')">
+                        ${opts}
+                    </select>
+                    ${dupWarn}
+                </td>
+                <td>
+                    <button class="sbtn"
+                            onclick="saveStudent('${stu.name}','${selectedDate}')">
+                        💾 Save
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
         });
+    }
 
-        // Load today's attendance
-        async function loadTodayAttendance() {
-            try {
-                const response = await fetch('/api/today_attendance');
-                const data = await response.json();
-                
-                todayDateSpan.textContent = data.date;
-                totalPresentSpan.textContent = data.count;
-                
-                attendanceListDiv.innerHTML = '';
-                
-                if (data.records.length === 0) {
-                    attendanceListDiv.innerHTML = '<p class="no-data">No attendance marked yet</p>';
-                } else {
-                    data.records.forEach(record => {
-                        const item = document.createElement('div');
-                        item.className = 'attendance-item';
-                        item.innerHTML = `
-                            <div class="attendance-icon">✅</div>
-                            <div class="attendance-info">
-                                <div class="attendance-name">${record.Name}</div>
-                                <div class="attendance-time">${record.Time}</div>
-                            </div>
-                        `;
-                        attendanceListDiv.appendChild(item);
-                    });
-                }
-            } catch (error) {
-                console.error('Error loading attendance:', error);
-                attendanceListDiv.innerHTML = '<p class="error">Error loading attendance</p>';
+    // ── On select change ───────────────────────────────────────────────────
+    function onSelChange(name) {
+        const stu = studentData.find(s => s.name === name);
+        const dup = document.getElementById(`dup-${name}`);
+        if (stu && stu.time) {
+            dup.style.display = 'block';
+            dup.textContent   = `⚠️ Marked at ${stu.time} — Save will update`;
+        }
+    }
+
+    // ── Save single student ────────────────────────────────────────────────
+    async function saveStudent(name, date) {
+        const status = document.getElementById(`sel-${name}`).value;
+        try {
+            const res  = await fetch('/api/mark_attendance', {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({name, status, date})
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                toast(data.message, data.updated ? 'warning' : 'success');
+
+                // Update badge + time in row
+                const badge = document.getElementById(`badge-${name}`);
+                badge.textContent = status;
+                badge.className   = `sbadge sb-${status}`;
+
+                const now = new Date().toTimeString().slice(0,8);
+                document.getElementById(`time-${name}`).textContent = now;
+
+                // Update local data
+                const stu = studentData.find(s => s.name === name);
+                if (stu) { stu.status = status; stu.time = now; }
+
+                // Hide dup warning
+                const dup = document.getElementById(`dup-${name}`);
+                if (dup) dup.style.display = 'none';
+
+                // Refresh counts
+                loadAttendance(date);
+            } else {
+                toast(data.message, 'error');
             }
+        } catch(e) {
+            toast('Error: ' + e.message, 'error');
         }
+    }
 
-        // Manual face selection (simplified for web version)
-        async function loadKnownFaces() {
-            try {
-                const response = await fetch('/api/known_faces');
-                const data = await response.json();
-                
-                facesListDiv.innerHTML = '';
-                
-                if (data.faces.length === 0) {
-                    facesListDiv.innerHTML = '<p class="no-data">No enrolled faces. Please enroll first.</p>';
-                } else {
-                    data.faces.forEach(face => {
-                        const item = document.createElement('div');
-                        item.className = 'face-item';
-                        item.innerHTML = `
-                            <div class="face-icon">👤</div>
-                            <div class="face-name">${face.name}</div>
-                        `;
-                        item.addEventListener('click', () => {
-                            // Remove previous selection
-                            document.querySelectorAll('.face-item').forEach(el => {
-                                el.classList.remove('selected');
-                            });
-                            
-                            // Select this face
-                            item.classList.add('selected');
-                            selectedFace = face.name;
-                            markAttendanceBtn.disabled = false;
-                        });
-                        facesListDiv.appendChild(item);
-                    });
-                }
-            } catch (error) {
-                console.error('Error loading faces:', error);
-            }
+    // ── Mark all present ───────────────────────────────────────────────────
+    async function markAllPresent() {
+        for (const stu of studentData) {
+            const sel = document.getElementById(`sel-${stu.name}`);
+            if (sel) sel.value = 'Present';
+            await saveStudent(stu.name, selectedDate);
         }
+        toast('All students marked Present!', 'success');
+    }
 
-        function showMessage(text, type) {
-            messageDiv.textContent = text;
-            messageDiv.className = `message ${type}`;
-            messageDiv.style.display = 'block';
-            
-            setTimeout(() => {
-                messageDiv.style.display = 'none';
-            }, 5000);
-        }
+    // ── Filter by status card click ────────────────────────────────────────
+    function filterTable(status) {
+        activeFilter = activeFilter === status ? null : status;
+        renderTable(activeFilter);
+    }
 
-        // Load data on page load
-        loadTodayAttendance();
-        loadKnownFaces();
+    function clearFilter() {
+        activeFilter = null;
+        renderTable(null);
+    }
 
-        // Refresh attendance every 10 seconds
-        setInterval(loadTodayAttendance, 10000);
-    </script>
+    // ── Init ───────────────────────────────────────────────────────────────
+    updateDateBar(selectedDate);
+    loadAttendance(selectedDate);
+
+    // Auto-refresh every 30 seconds
+    setInterval(() => loadAttendance(selectedDate), 30000);
+</script>
 </body>
 </html>

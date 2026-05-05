@@ -5,195 +5,276 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reports - Smart Attendance System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .download-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin: 20px 0;
+        }
+        .dl-card {
+            border-radius: 14px; padding: 22px;
+            text-align: center; color: white;
+            cursor: pointer; transition: transform .2s, box-shadow .2s;
+            text-decoration: none; display: block;
+        }
+        .dl-card:hover { transform:translateY(-4px); box-shadow:0 8px 24px rgba(0,0,0,.2); }
+        .dl-card .dl-icon { font-size:36px; margin-bottom:10px; }
+        .dl-card h4 { font-size:15px; font-weight:700; margin-bottom:4px; }
+        .dl-card p  { font-size:12px; opacity:.85; }
+        .dl-csv  { background:linear-gradient(135deg,#48bb78,#2f855a); }
+        .dl-xlsx { background:linear-gradient(135deg,#63b3ed,#2b6cb0); }
+        .dl-pdf  { background:linear-gradient(135deg,#fc8181,#c53030); }
+
+        .date-selector {
+            background:white; border-radius:14px; padding:20px 24px;
+            margin-bottom:20px; box-shadow:0 4px 14px rgba(0,0,0,.07);
+            display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+        }
+        .date-selector label { font-weight:700; color:#4a5568; font-size:14px; }
+        .date-selector input {
+            padding:9px 14px; border:2px solid #e2e8f0;
+            border-radius:10px; font-size:14px; cursor:pointer;
+        }
+        .date-selector input:focus { outline:none; border-color:#667eea; }
+        .today-btn {
+            padding:9px 18px; background:#667eea; color:white;
+            border:none; border-radius:10px; font-size:13px;
+            font-weight:700; cursor:pointer;
+        }
+        .today-btn:hover { background:#5568d3; }
+
+        .status-badge {
+            padding:4px 12px; border-radius:20px;
+            font-size:12px; font-weight:700;
+        }
+        .sb-Present    { background:#c6f6d5; color:#22543d; }
+        .sb-Absent     { background:#fed7d7; color:#742a2a; }
+        .sb-On\ Duty   { background:#bee3f8; color:#2c5282; }
+        .sb-Leave      { background:#feebc8; color:#7c2d12; }
+        .sb-Permission { background:#e9d8fd; color:#44337a; }
+
+        @media(max-width:600px){
+            .download-grid { grid-template-columns:1fr; }
+        }
+    </style>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="container">
-            <h1 class="logo">📸 Smart Attendance</h1>
-            <ul class="nav-links">
-                <li><a href="/">Home</a></li>
-                <li><a href="/enroll">Enroll</a></li>
-                <li><a href="/attendance">Mark Attendance</a></li>
-                <li><a href="/reports" class="active">Reports</a></li>
-            </ul>
-        </div>
-    </nav>
-
+<nav class="navbar">
     <div class="container">
-        <div class="page-header">
-            <h2>Attendance Reports</h2>
-            <p>View and download attendance records</p>
+        <h1 class="logo">📸 Smart Attendance</h1>
+        <ul class="nav-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/enroll">Enroll</a></li>
+            <li><a href="/attendance">Attendance</a></li>
+            <li><a href="/reports" class="active">Reports</a></li>
+            <li><a href="/dashboard">Dashboard</a></li>
+            <li><a href="/about">About</a></li>
+            <li><a href="/logout" style="color:#e53e3e;">Logout</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="page-header">
+        <h2>📋 Attendance Reports</h2>
+        <p>View, filter and download attendance records in CSV, Excel or PDF</p>
+    </div>
+
+    <!-- Date selector — simple, no calendar -->
+    <div class="date-selector">
+        <label>📅 Date:</label>
+        <input type="date" id="report-date-picker">
+        <button class="today-btn" onclick="goToday()">Today</button>
+        <select id="quick-filter" onchange="applyQuickFilter()"
+                style="padding:9px 14px;border:2px solid #e2e8f0;border-radius:10px;
+                       font-size:13px;cursor:pointer;background:white;">
+            <option value="">Filter by Status...</option>
+            <option value="Present">Present Only</option>
+            <option value="Absent">Absent Only</option>
+            <option value="On Duty">On Duty Only</option>
+            <option value="Leave">Leave Only</option>
+            <option value="Permission">Permission Only</option>
+        </select>
+        <span id="selected-date-label"
+              style="font-weight:700;color:#667eea;font-size:14px;"></span>
+    </div>
+
+    <!-- Download buttons -->
+    <div class="download-grid">
+        <a id="dl-csv" href="#" class="dl-card dl-csv" onclick="return dlCSV()">
+            <div class="dl-icon">📄</div>
+            <h4>Download CSV</h4>
+            <p>Raw data for Excel / Google Sheets</p>
+        </a>
+        <a id="dl-xlsx" href="#" class="dl-card dl-xlsx" onclick="return dlXLSX()">
+            <div class="dl-icon">📊</div>
+            <h4>Download Excel</h4>
+            <p>Formatted .xlsx with colors & summary</p>
+        </a>
+        <a id="dl-pdf" href="#" class="dl-card dl-pdf" onclick="return dlPDF()">
+            <div class="dl-icon">📑</div>
+            <h4>Download PDF</h4>
+            <p>Printable A4 landscape report</p>
+        </a>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="reports-container">
+        <div class="report-summary">
+            <h3>Summary</h3>
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="summary-icon">📅</div>
+                    <div class="summary-value" id="sum-date">—</div>
+                    <div class="summary-label">Date</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon">👥</div>
+                    <div class="summary-value" id="sum-enrolled">—</div>
+                    <div class="summary-label">Total Enrolled</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon">✅</div>
+                    <div class="summary-value" id="sum-present">—</div>
+                    <div class="summary-label">Present</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-icon">📊</div>
+                    <div class="summary-value" id="sum-pct">—</div>
+                    <div class="summary-label">Attendance %</div>
+                </div>
+            </div>
         </div>
 
-        <div class="reports-container">
-            <div class="report-summary">
-                <h3>Today's Summary</h3>
-                <div class="summary-grid">
-                    <div class="summary-card">
-                        <div class="summary-icon">📅</div>
-                        <div class="summary-value" id="report-date">-</div>
-                        <div class="summary-label">Date</div>
-                    </div>
-                    <div class="summary-card">
-                        <div class="summary-icon">👥</div>
-                        <div class="summary-value" id="total-enrolled">-</div>
-                        <div class="summary-label">Total Enrolled</div>
-                    </div>
-                    <div class="summary-card">
-                        <div class="summary-icon">✅</div>
-                        <div class="summary-value" id="total-present">-</div>
-                        <div class="summary-label">Present Today</div>
-                    </div>
-                    <div class="summary-card">
-                        <div class="summary-icon">📊</div>
-                        <div class="summary-value" id="attendance-percentage">-</div>
-                        <div class="summary-label">Attendance %</div>
-                    </div>
-                </div>
-
-                <div class="download-section">
-                    <button id="download-btn" class="btn btn-primary">
-                        📥 Download Today's Report (CSV)
-                    </button>
-                </div>
+        <!-- Table -->
+        <div class="report-details">
+            <h3>Attendance Details</h3>
+            <div class="table-container">
+                <table id="attendance-table">
+                    <thead>
+                        <tr>
+                            <th>#</th><th>Name</th><th>Date</th>
+                            <th>Time</th><th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="att-tbody">
+                        <tr><td colspan="5" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
             </div>
+        </div>
 
-            <div class="report-details">
-                <h3>Attendance Details</h3>
-                <div class="table-container">
-                    <table id="attendance-table">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Name</th>
-                                <th>Date</th>
-                                <th>Time</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody id="attendance-tbody">
-                            <tr>
-                                <td colspan="5" class="loading">Loading...</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div class="absent-list">
-                <h3>Absent Today</h3>
-                <div id="absent-list-content" class="absent-grid">
-                    <p class="loading">Loading...</p>
-                </div>
+        <!-- Absent -->
+        <div class="absent-list">
+            <h3>Absent / Not Marked</h3>
+            <div id="absent-grid" class="absent-grid">
+                <p class="loading">Loading...</p>
             </div>
         </div>
     </div>
+</div>
 
-    <footer>
-        <div class="container">
-            <p>&copy; 2026 Smart Attendance System</p>
-        </div>
-    </footer>
+<footer>
+    <div class="container">
+        <p>&copy; 2026 Smart Attendance System</p>
+    </div>
+</footer>
 
-    <script>
-        const downloadBtn = document.getElementById('download-btn');
-        const reportDateSpan = document.getElementById('report-date');
-        const totalEnrolledSpan = document.getElementById('total-enrolled');
-        const totalPresentSpan = document.getElementById('total-present');
-        const attendancePercentageSpan = document.getElementById('attendance-percentage');
-        const attendanceTbody = document.getElementById('attendance-tbody');
-        const absentListContent = document.getElementById('absent-list-content');
+<script>
+    function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
 
-        // Download report
-        downloadBtn.addEventListener('click', () => {
-            window.location.href = '/api/download_report';
-        });
+    let selectedDate = todayStr();
+    document.getElementById('report-date-picker').value = selectedDate;
 
-        // Load report data
-        async function loadReportData() {
-            try {
-                // Load today's attendance
-                const attendanceResponse = await fetch('/api/today_attendance');
-                const attendanceData = await attendanceResponse.json();
+    function goToday() {
+        selectedDate = todayStr();
+        document.getElementById('report-date-picker').value = selectedDate;
+        loadReport(selectedDate);
+    }
 
-                // Load known faces
-                const facesResponse = await fetch('/api/known_faces');
-                const facesData = await facesResponse.json();
+    document.getElementById('report-date-picker').addEventListener('change', function() {
+        selectedDate = this.value;
+        loadReport(selectedDate);
+    });
 
-                // Update summary
-                const today = new Date().toLocaleDateString('en-US', { 
-                    year: 'numeric', 
-                    month: 'short', 
-                    day: 'numeric' 
-                });
-                reportDateSpan.textContent = today;
-                totalEnrolledSpan.textContent = facesData.faces.length;
-                totalPresentSpan.textContent = attendanceData.count;
+    function dlCSV()  { window.location.href=`/api/download_report?date=${selectedDate}`; return false; }
+    function dlXLSX() { window.location.href=`/api/download_excel?date=${selectedDate}`;  return false; }
+    function dlPDF()  { window.location.href=`/api/download_pdf?date=${selectedDate}`;    return false; }
 
-                // Calculate percentage
-                const percentage = facesData.faces.length > 0 
-                    ? Math.round((attendanceData.count / facesData.faces.length) * 100)
-                    : 0;
-                attendancePercentageSpan.textContent = percentage + '%';
+    let allRecords = [];
 
-                // Update attendance table
-                attendanceTbody.innerHTML = '';
-                
-                if (attendanceData.records.length === 0) {
-                    attendanceTbody.innerHTML = `
-                        <tr>
-                            <td colspan="5" class="no-data">No attendance records for today</td>
-                        </tr>
-                    `;
-                } else {
-                    attendanceData.records.forEach((record, index) => {
-                        const row = document.createElement('tr');
-                        row.innerHTML = `
-                            <td>${index + 1}</td>
-                            <td>${record.Name}</td>
-                            <td>${record.Date}</td>
-                            <td>${record.Time}</td>
-                            <td><span class="status-badge status-present">Present</span></td>
-                        `;
-                        attendanceTbody.appendChild(row);
-                    });
-                }
-
-                // Calculate absent list
-                const presentNames = new Set(attendanceData.records.map(r => r.Name));
-                const absentFaces = facesData.faces.filter(face => !presentNames.has(face.name));
-
-                absentListContent.innerHTML = '';
-                
-                if (absentFaces.length === 0) {
-                    absentListContent.innerHTML = '<p class="no-data">Everyone is present! 🎉</p>';
-                } else {
-                    absentFaces.forEach(face => {
-                        const card = document.createElement('div');
-                        card.className = 'absent-card';
-                        card.innerHTML = `
-                            <div class="absent-icon">❌</div>
-                            <div class="absent-name">${face.name}</div>
-                        `;
-                        absentListContent.appendChild(card);
-                    });
-                }
-
-            } catch (error) {
-                console.error('Error loading report data:', error);
-                attendanceTbody.innerHTML = `
-                    <tr>
-                        <td colspan="5" class="error">Error loading data</td>
-                    </tr>
-                `;
-            }
+    function applyQuickFilter() {
+        const filter = document.getElementById('quick-filter').value;
+        const tbody  = document.getElementById('att-tbody');
+        tbody.innerHTML = '';
+        const rows = filter ? allRecords.filter(r => r.status === filter) : allRecords;
+        if (rows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="no-data">No records${filter ? ` with status "${filter}"` : ''}</td></tr>`;
+            return;
         }
+        rows.forEach((r, i) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${i+1}</td>
+                <td><strong>${r.name}</strong></td>
+                <td>${selectedDate}</td>
+                <td>${r.time || '—'}</td>
+                <td><span class="status-badge sb-${r.status}">${r.status}</span></td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
 
-        // Load data on page load
-        loadReportData();
+    async function loadReport(date) {
+        document.getElementById('selected-date-label').textContent = date;
+        try {
+            const [attRes, facesRes] = await Promise.all([
+                fetch(`/api/attendance_by_date?date=${date}`),
+                fetch('/api/known_faces')
+            ]);
+            const attData   = await attRes.json();
+            const facesData = await facesRes.json();
 
-        // Refresh every 30 seconds
-        setInterval(loadReportData, 30000);
-    </script>
+            const present = attData.counts['Present'] || 0;
+            const total   = facesData.faces.length;
+            const pct     = total > 0 ? Math.round((present/total)*100) : 0;
+
+            document.getElementById('sum-date').textContent     = date;
+            document.getElementById('sum-enrolled').textContent = total;
+            document.getElementById('sum-present').textContent  = present;
+            document.getElementById('sum-pct').textContent      = pct + '%';
+
+            // Table
+            const tbody = document.getElementById('att-tbody');
+            tbody.innerHTML = '';
+            allRecords = attData.records;
+            document.getElementById('quick-filter').value = '';
+            applyQuickFilter();
+
+            // Absent grid
+            const absentGrid = document.getElementById('absent-grid');
+            const absent = attData.records.filter(r => r.status === 'Absent');
+            absentGrid.innerHTML = '';
+            if (absent.length === 0) {
+                absentGrid.innerHTML = '<p class="no-data">🎉 Everyone is present!</p>';
+            } else {
+                absent.forEach(r => {
+                    const card = document.createElement('div');
+                    card.className = 'absent-card';
+                    card.innerHTML = `<div class="absent-icon">❌</div>
+                                      <div class="absent-name">${r.name}</div>`;
+                    absentGrid.appendChild(card);
+                });
+            }
+        } catch(e) { console.error(e); }
+    }
+
+    loadReport(selectedDate);
+    setInterval(() => loadReport(selectedDate), 30000);
+</script>
 </body>
 </html>

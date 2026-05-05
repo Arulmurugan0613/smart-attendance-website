@@ -5,243 +5,485 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Enroll - Smart Attendance System</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* ── Layout ── */
+        .enroll-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+        .panel {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 5px 20px rgba(0,0,0,.08);
+        }
+        .panel h3 { color:#667eea; margin:0 0 20px; font-size:18px; }
+
+        /* ── Camera + Preview side-by-side ── */
+        .cam-preview-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .cam-box, .preview-box {
+            border-radius: 12px;
+            overflow: hidden;
+            background: #1a202c;
+            aspect-ratio: 4/3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .cam-box video {
+            width: 100%; height: 100%;
+            object-fit: cover; display: block;
+        }
+        .preview-box img {
+            width: 100%; height: 100%;
+            object-fit: cover; display: block;
+        }
+        .cam-label, .preview-label {
+            position: absolute; bottom: 8px; left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,.6);
+            color: white; font-size: 11px; font-weight: 700;
+            padding: 3px 10px; border-radius: 20px;
+            white-space: nowrap;
+        }
+        .preview-placeholder {
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            color: #4a5568; gap: 8px;
+        }
+        .preview-placeholder span { font-size: 40px; }
+        .preview-placeholder p { font-size: 12px; color: #718096; margin: 0; text-align:center; }
+
+        /* Preview border states */
+        .preview-box.captured { border: 3px solid #48bb78; }
+        .preview-box.empty    { border: 2px dashed #cbd5e0; }
+
+        /* ── Form ── */
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block; font-weight: 700;
+            color: #2d3748; margin-bottom: 6px; font-size: 14px;
+        }
+        .form-group input {
+            width: 100%; padding: 11px 14px;
+            border: 2px solid #e2e8f0; border-radius: 10px;
+            font-size: 15px; transition: border-color .2s;
+            box-sizing: border-box;
+        }
+        .form-group input:focus { outline:none; border-color:#667eea; }
+        .form-group small { color:#718096; font-size:12px; margin-top:4px; display:block; }
+
+        /* ── Action buttons ── */
+        .action-row {
+            display: flex; gap: 10px; flex-wrap: wrap;
+            margin-top: 16px;
+        }
+        .btn-capture  { background:#667eea; color:white; }
+        .btn-retake   { background:#718096; color:white; }
+        .btn-save     { background:#48bb78; color:white; }
+        .btn-reset    { background:#e2e8f0; color:#4a5568; }
+        .btn-capture:hover { background:#5568d3; }
+        .btn-retake:hover  { background:#4a5568; }
+        .btn-save:hover    { background:#38a169; }
+        .btn-reset:hover   { background:#cbd5e0; }
+        .action-btn {
+            padding: 10px 20px; border:none; border-radius:10px;
+            font-size:14px; font-weight:700; cursor:pointer;
+            transition: all .2s; display:flex; align-items:center; gap:6px;
+        }
+        .action-btn:disabled { opacity:.4; cursor:not-allowed; }
+
+        /* ── Status pill ── */
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 14px; border-radius: 20px;
+            font-size: 13px; font-weight: 700; margin-bottom: 14px;
+        }
+        .pill-idle    { background:#edf2f7; color:#718096; }
+        .pill-ready   { background:#c6f6d5; color:#22543d; }
+        .pill-saving  { background:#bee3f8; color:#2c5282; }
+
+        /* ── Enrolled list ── */
+        .enrolled-scroll {
+            max-height: 420px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 12px;
+            padding-right: 4px;
+        }
+        .enrolled-scroll::-webkit-scrollbar { width:5px; }
+        .enrolled-scroll::-webkit-scrollbar-thumb { background:#cbd5e0; border-radius:10px; }
+
+        .ec-card {
+            display: flex; align-items: center; gap: 14px;
+            padding: 12px 14px; background:#f7fafc;
+            border-radius: 12px; border: 2px solid #e2e8f0;
+            transition: all .2s;
+        }
+        .ec-card:hover { border-color:#667eea; background:#eef2ff; }
+        .ec-photo {
+            width: 52px; height: 52px; border-radius: 50%;
+            object-fit: cover; border: 3px solid #667eea; flex-shrink:0;
+        }
+        .ec-placeholder {
+            width: 52px; height: 52px; border-radius: 50%;
+            background: linear-gradient(135deg,#667eea,#764ba2);
+            display: flex; align-items:center; justify-content:center;
+            font-size: 22px; flex-shrink:0; border:3px solid #667eea;
+        }
+        .ec-info { flex:1; }
+        .ec-name  { font-weight:700; color:#2d3748; font-size:15px; }
+        .ec-badge { font-size:12px; color:#48bb78; margin-top:2px; }
+
+        /* ── Toast ── */
+        #toast {
+            position:fixed; bottom:28px; right:28px;
+            padding:13px 22px; border-radius:12px;
+            font-size:14px; font-weight:700; color:white;
+            box-shadow:0 4px 20px rgba(0,0,0,.25);
+            display:none; z-index:9999;
+            animation: slideUp .3s ease;
+        }
+        @keyframes slideUp {
+            from { transform:translateY(16px); opacity:0; }
+            to   { transform:translateY(0);    opacity:1; }
+        }
+        .toast-success { background:#38a169; }
+        .toast-error   { background:#e53e3e; }
+        .toast-info    { background:#3182ce; }
+
+        @media(max-width:900px){
+            .enroll-wrapper { grid-template-columns:1fr; }
+        }
+        @media(max-width:600px){
+            .cam-preview-row { grid-template-columns:1fr; }
+        }
+    </style>
 </head>
 <body>
-    <nav class="navbar">
-        <div class="container">
-            <h1 class="logo">📸 Smart Attendance</h1>
+<nav class="navbar">
+    <div class="container">
+        <h1 class="logo">📸 Smart Attendance</h1>
             <ul class="nav-links">
                 <li><a href="/">Home</a></li>
-                <li><a href="/enroll" class="active">Enroll</a></li>
-                <li><a href="/attendance">Mark Attendance</a></li>
+                <li><a href="/enroll" class="active">Enroll Face</a></li>
+                <li><a href="/attendance">Attendance</a></li>
                 <li><a href="/reports">Reports</a></li>
+                <li><a href="/dashboard">Dashboard</a></li>
+                <li><a href="/admin">Admin</a></li>
+                <li><a href="/about">About</a></li>
+                <li><a href="/logout" style="color:#e53e3e;">Logout</a></li>
             </ul>
-        </div>
-    </nav>
+    </div>
+</nav>
 
-    <div class="container">
-        <div class="page-header">
-            <h2>Enroll New Person</h2>
-            <p>Capture face images to register a new person in the system</p>
-        </div>
-
-        <div class="enroll-container">
-            <div class="enroll-form">
-                <div class="form-group">
-                    <label for="person-name">Person Name</label>
-                    <input type="text" id="person-name" placeholder="Enter full name" 
-                           pattern="[a-zA-Z0-9 _-]+" maxlength="50" required>
-                    <small>Only letters, numbers, spaces, hyphens, and underscores allowed</small>
-                </div>
-
-                <div class="camera-section">
-                    <video id="video" autoplay playsinline></video>
-                    <canvas id="canvas" style="display: none;"></canvas>
-                </div>
-
-                <div class="capture-info">
-                    <p>Captured Images: <span id="capture-count">0</span>/5</p>
-                    <div class="thumbnails" id="thumbnails"></div>
-                </div>
-
-                <div class="button-group">
-                    <button id="start-camera-btn" class="btn btn-primary">Start Camera</button>
-                    <button id="capture-btn" class="btn btn-success" disabled>Capture Image</button>
-                    <button id="enroll-btn" class="btn btn-primary" disabled>Enroll Person</button>
-                    <button id="reset-btn" class="btn btn-secondary">Reset</button>
-                </div>
-
-                <div id="message" class="message"></div>
-            </div>
-
-            <div class="enrolled-list">
-                <h3>Enrolled People</h3>
-                <div id="enrolled-people" class="enrolled-grid">
-                    <p class="loading">Loading...</p>
-                </div>
-            </div>
-        </div>
+<div class="container">
+    <div class="page-header">
+        <h2>👤 Enroll Face</h2>
+        <p>Capture a photo to register a face — <a href="/admin" style="color:white;text-decoration:underline;">Register student name first in Admin Panel</a></p>
+    </div>
     </div>
 
-    <footer>
-        <div class="container">
-            <p>&copy; 2026 Smart Attendance System</p>
+    <div class="enroll-wrapper">
+
+        <!-- ── Left panel: Camera + Form ── -->
+        <div class="panel">
+            <h3>📷 Camera Capture</h3>
+
+            <!-- Name input -->
+            <div class="form-group">
+                <label for="person-name">Full Name</label>
+                <input type="text" id="person-name"
+                       placeholder="e.g. Arul, Kavin, Murugan"
+                       pattern="[a-zA-Z0-9 _-]+" maxlength="50" required>
+                <small>Letters, numbers, spaces, hyphens and underscores only</small>
+            </div>
+
+            <!-- Status pill -->
+            <div class="status-pill pill-idle" id="status-pill">
+                ⏳ Start camera to begin
+            </div>
+
+            <!-- Camera + Preview side by side -->
+            <div class="cam-preview-row">
+                <div class="cam-box">
+                    <video id="video" autoplay playsinline muted></video>
+                    <div class="cam-label">📹 Live Camera</div>
+                </div>
+                <div class="preview-box empty" id="preview-box">
+                    <div class="preview-placeholder" id="preview-placeholder">
+                        <span>🖼️</span>
+                        <p>Captured photo<br>will appear here</p>
+                    </div>
+                    <img id="captured-img" src="" alt="Preview"
+                         style="display:none; width:100%; height:100%; object-fit:cover;">
+                    <div class="cam-label" id="preview-label" style="display:none;">✅ Captured</div>
+                </div>
+            </div>
+
+            <canvas id="canvas" style="display:none;"></canvas>
+
+            <!-- Action buttons -->
+            <div class="action-row">
+                <button class="action-btn btn-capture" id="start-btn">
+                    🎥 Start Camera
+                </button>
+                <button class="action-btn btn-capture" id="capture-btn" disabled>
+                    📸 Capture
+                </button>
+                <button class="action-btn btn-retake" id="retake-btn" style="display:none;">
+                    🔄 Retake
+                </button>
+                <button class="action-btn btn-save" id="save-btn" disabled>
+                    ✅ Save & Enroll
+                </button>
+                <button class="action-btn btn-reset" id="reset-btn">
+                    ✖ Reset
+                </button>
+            </div>
         </div>
-    </footer>
 
-    <script>
-        const video = document.getElementById('video');
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        const startCameraBtn = document.getElementById('start-camera-btn');
-        const captureBtn = document.getElementById('capture-btn');
-        const enrollBtn = document.getElementById('enroll-btn');
-        const resetBtn = document.getElementById('reset-btn');
-        const personNameInput = document.getElementById('person-name');
-        const captureCountSpan = document.getElementById('capture-count');
-        const thumbnailsDiv = document.getElementById('thumbnails');
-        const messageDiv = document.getElementById('message');
+        <!-- ── Right panel: Enrolled list ── -->
+        <div class="panel">
+            <h3>
+                👥 Enrolled People
+                <span id="enrolled-count"
+                      style="font-size:13px; color:#718096; font-weight:400;"></span>
+            </h3>
+            <div class="enrolled-scroll" id="enrolled-list">
+                <p class="loading">Loading...</p>
+            </div>
+        </div>
 
-        let stream = null;
-        let capturedImages = [];
+    </div>
+</div>
 
-        // Start camera
-        startCameraBtn.addEventListener('click', async () => {
-            try {
-                stream = await navigator.mediaDevices.getUserMedia({ 
-                    video: { width: 640, height: 480 } 
-                });
-                video.srcObject = stream;
-                captureBtn.disabled = false;
-                startCameraBtn.disabled = true;
-                showMessage('Camera started', 'success');
-            } catch (error) {
-                showMessage('Error accessing camera: ' + error.message, 'error');
-            }
-        });
+<div id="toast"></div>
 
-        // Capture image
-        captureBtn.addEventListener('click', () => {
-            if (capturedImages.length >= 5) {
-                showMessage('Maximum 5 images captured', 'warning');
-                return;
-            }
+<footer>
+    <div class="container">
+        <p>&copy; 2026 Smart Attendance System</p>
+    </div>
+</footer>
 
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            ctx.drawImage(video, 0, 0);
-            
-            const imageData = canvas.toDataURL('image/jpeg');
-            capturedImages.push(imageData);
-            
-            // Add thumbnail
-            const img = document.createElement('img');
-            img.src = imageData;
-            img.className = 'thumbnail';
-            thumbnailsDiv.appendChild(img);
-            
-            captureCountSpan.textContent = capturedImages.length;
-            
-            if (capturedImages.length >= 5) {
-                captureBtn.disabled = true;
-                enrollBtn.disabled = false;
-                showMessage('5 images captured. Ready to enroll!', 'success');
-            } else {
-                showMessage(`Image ${capturedImages.length} captured`, 'success');
-            }
-        });
+<script>
+    // ── Elements ──────────────────────────────────────────────────────────
+    const video        = document.getElementById('video');
+    const canvas       = document.getElementById('canvas');
+    const ctx          = canvas.getContext('2d');
+    const startBtn     = document.getElementById('start-btn');
+    const captureBtn   = document.getElementById('capture-btn');
+    const retakeBtn    = document.getElementById('retake-btn');
+    const saveBtn      = document.getElementById('save-btn');
+    const resetBtn     = document.getElementById('reset-btn');
+    const nameInput    = document.getElementById('person-name');
+    const capturedImg  = document.getElementById('captured-img');
+    const previewBox   = document.getElementById('preview-box');
+    const previewPH    = document.getElementById('preview-placeholder');
+    const previewLabel = document.getElementById('preview-label');
+    const statusPill   = document.getElementById('status-pill');
 
-        // Enroll person
-        enrollBtn.addEventListener('click', async () => {
-            const name = personNameInput.value.trim();
-            
-            if (!name) {
-                showMessage('Please enter a name', 'error');
-                return;
-            }
+    let stream        = null;
+    let capturedBlob  = null;
 
-            if (capturedImages.length === 0) {
-                showMessage('Please capture at least one image', 'error');
-                return;
-            }
+    // ── Toast ─────────────────────────────────────────────────────────────
+    function toast(msg, type = 'success') {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className   = `toast-${type}`;
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 3500);
+    }
 
-            enrollBtn.disabled = true;
-            showMessage('Enrolling...', 'info');
+    function setPill(text, cls) {
+        statusPill.textContent = text;
+        statusPill.className   = `status-pill ${cls}`;
+    }
 
-            // Enroll each image
-            let successCount = 0;
-            for (let i = 0; i < capturedImages.length; i++) {
-                try {
-                    const blob = await fetch(capturedImages[i]).then(r => r.blob());
-                    const formData = new FormData();
-                    formData.append('name', name);
-                    formData.append('image', blob, 'face.jpg');
-
-                    const response = await fetch('/api/enroll', {
-                        method: 'POST',
-                        body: formData
-                    });
-
-                    const data = await response.json();
-                    if (data.success) {
-                        successCount++;
-                    }
-                } catch (error) {
-                    console.error('Error enrolling image:', error);
-                }
-            }
-
-            if (successCount > 0) {
-                showMessage(`Successfully enrolled ${successCount} images for ${name}!`, 'success');
-                resetForm();
-                loadEnrolledPeople();
-            } else {
-                showMessage('Enrollment failed. Please try again.', 'error');
-                enrollBtn.disabled = false;
-            }
-        });
-
-        // Reset form
-        resetBtn.addEventListener('click', () => {
-            resetForm();
-        });
-
-        function resetForm() {
-            capturedImages = [];
-            thumbnailsDiv.innerHTML = '';
-            captureCountSpan.textContent = '0';
-            personNameInput.value = '';
+    // ── Start camera ──────────────────────────────────────────────────────
+    startBtn.addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia(
+                { video: { width:640, height:480, facingMode:'user' } }
+            );
+            video.srcObject = stream;
+            startBtn.disabled  = true;
             captureBtn.disabled = false;
-            enrollBtn.disabled = true;
+            setPill('📹 Camera live — position face and click Capture', 'pill-idle');
+        } catch (e) {
+            toast('Camera error: ' + e.message, 'error');
         }
+    });
 
-        function showMessage(text, type) {
-            messageDiv.textContent = text;
-            messageDiv.className = `message ${type}`;
-            messageDiv.style.display = 'block';
-            
-            setTimeout(() => {
-                messageDiv.style.display = 'none';
-            }, 5000);
-        }
+    // ── Capture ───────────────────────────────────────────────────────────
+    captureBtn.addEventListener('click', () => {
+        canvas.width  = video.videoWidth  || 640;
+        canvas.height = video.videoHeight || 480;
+        ctx.drawImage(video, 0, 0);
 
-        // Load enrolled people
-        async function loadEnrolledPeople() {
-            try {
-                const response = await fetch('/api/known_faces');
-                const data = await response.json();
-                
-                const enrolledDiv = document.getElementById('enrolled-people');
-                enrolledDiv.innerHTML = '';
-                
-                if (data.faces.length === 0) {
-                    enrolledDiv.innerHTML = '<p class="no-data">No enrolled people yet</p>';
-                } else {
-                    data.faces.forEach(face => {
-                        const card = document.createElement('div');
-                        card.className = 'enrolled-card';
-                        card.innerHTML = `
-                            <div class="enrolled-icon">👤</div>
-                            <div class="enrolled-name">${face.name}</div>
-                            <div class="enrolled-count">${face.image_count} images</div>
-                        `;
-                        enrolledDiv.appendChild(card);
-                    });
-                }
-            } catch (error) {
-                console.error('Error loading enrolled people:', error);
+        canvas.toBlob(blob => {
+            capturedBlob = blob;
+            const url = URL.createObjectURL(blob);
+
+            // Show preview
+            capturedImg.src = url;
+            capturedImg.style.display = 'block';
+            previewPH.style.display   = 'none';
+            previewLabel.style.display = 'block';
+            previewBox.className = 'preview-box captured';
+
+            // Swap buttons
+            captureBtn.style.display = 'none';
+            retakeBtn.style.display  = 'inline-flex';
+            saveBtn.disabled = false;
+
+            setPill('✅ Photo captured — review preview, then click Save & Enroll', 'pill-ready');
+        }, 'image/jpeg', 0.92);
+    });
+
+    // ── Retake ────────────────────────────────────────────────────────────
+    retakeBtn.addEventListener('click', () => {
+        capturedBlob = null;
+        capturedImg.src = '';
+        capturedImg.style.display = 'none';
+        previewPH.style.display   = 'flex';
+        previewLabel.style.display = 'none';
+        previewBox.className = 'preview-box empty';
+
+        captureBtn.style.display = 'inline-flex';
+        retakeBtn.style.display  = 'none';
+        saveBtn.disabled = true;
+
+        setPill('📹 Camera live — take a new photo', 'pill-idle');
+    });
+
+    // ── Save & Enroll ─────────────────────────────────────────────────────
+    saveBtn.addEventListener('click', async () => {
+        const name = nameInput.value.trim();
+        if (!name) { toast('Please enter a name first', 'error'); return; }
+        if (!capturedBlob) { toast('Please capture a photo first', 'error'); return; }
+
+        // ── Check registration first ──
+        saveBtn.disabled = true;
+        setPill('🔍 Checking registration...', 'pill-saving');
+        try {
+            const chkRes  = await fetch(`/api/check_registration?name=${encodeURIComponent(name)}`);
+            const chkData = await chkRes.json();
+            if (!chkData.registered) {
+                toast(`❌ "${name}" is not registered. Go to Admin Panel → Register Student first.`, 'error');
+                saveBtn.disabled = false;
+                setPill('❌ Not registered — go to Admin Panel', 'pill-idle');
+                return;
             }
+        } catch(e) {
+            toast('Error checking registration', 'error');
+            saveBtn.disabled = false;
+            return;
         }
 
-        // Load enrolled people on page load
-        loadEnrolledPeople();
+        setPill('💾 Saving...', 'pill-saving');
 
-        // Cleanup on page unload
-        window.addEventListener('beforeunload', () => {
-            if (stream) {
-                stream.getTracks().forEach(track => track.stop());
+        const formData = new FormData();
+        formData.append('name', name);
+        formData.append('image', capturedBlob, 'face.jpg');
+
+        try {
+            const res  = await fetch('/api/enroll', { method:'POST', body:formData });
+            const data = await res.json();
+
+            if (data.success) {
+                toast(`🎉 ${name} face enrolled successfully!`, 'success');
+                resetForm();
+                loadEnrolledList();
+            } else {
+                toast('Enrollment failed: ' + data.message, 'error');
+                saveBtn.disabled = false;
+                setPill('❌ Failed — try again', 'pill-idle');
             }
-        });
-    </script>
+        } catch (e) {
+            toast('Error: ' + e.message, 'error');
+            saveBtn.disabled = false;
+        }
+    });
+
+    // ── Reset ─────────────────────────────────────────────────────────────
+    resetBtn.addEventListener('click', resetForm);
+
+    function resetForm() {
+        capturedBlob = null;
+        nameInput.value = '';
+
+        capturedImg.src = '';
+        capturedImg.style.display = 'none';
+        previewPH.style.display   = 'flex';
+        previewLabel.style.display = 'none';
+        previewBox.className = 'preview-box empty';
+
+        startBtn.disabled   = false;
+        captureBtn.disabled = true;
+        captureBtn.style.display = 'inline-flex';
+        retakeBtn.style.display  = 'none';
+        saveBtn.disabled = true;
+
+        if (stream) {
+            stream.getTracks().forEach(t => t.stop());
+            stream = null;
+            video.srcObject = null;
+        }
+        setPill('⏳ Start camera to begin', 'pill-idle');
+    }
+
+    // ── Load enrolled list ────────────────────────────────────────────────
+    async function loadEnrolledList() {
+        try {
+            const res  = await fetch('/api/known_faces');
+            const data = await res.json();
+            const list = document.getElementById('enrolled-list');
+            const cnt  = document.getElementById('enrolled-count');
+
+            list.innerHTML = '';
+
+            if (data.faces.length === 0) {
+                list.innerHTML = '<p class="no-data">No enrolled people yet</p>';
+                cnt.textContent = '';
+                return;
+            }
+
+            cnt.textContent = `(${data.faces.length} total)`;
+
+            data.faces.forEach(face => {
+                const card = document.createElement('div');
+                card.className = 'ec-card';
+
+                const photoHTML = face.has_photo
+                    ? `<img src="${face.photo_url}?t=${Date.now()}" class="ec-photo" alt="${face.name}">`
+                    : `<div class="ec-placeholder">👤</div>`;
+
+                card.innerHTML = `
+                    ${photoHTML}
+                    <div class="ec-info">
+                        <div class="ec-name">${face.name}</div>
+                        <div class="ec-badge">✅ Enrolled</div>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    loadEnrolledList();
+
+    window.addEventListener('beforeunload', () => {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+    });
+</script>
 </body>
 </html>

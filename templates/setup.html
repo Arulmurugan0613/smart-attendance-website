@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup - Smart Attendance System</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family:'Segoe UI',sans-serif;
+            background: linear-gradient(135deg,#1a202c 0%,#2d3748 100%);
+            min-height:100vh;
+            display:flex; align-items:center; justify-content:center;
+        }
+        .card {
+            background:white; border-radius:24px;
+            padding:50px 44px; width:100%; max-width:460px;
+            box-shadow:0 20px 60px rgba(0,0,0,.4);
+            animation:fadeIn .4s ease;
+        }
+        @keyframes fadeIn {
+            from{opacity:0;transform:translateY(20px)}
+            to  {opacity:1;transform:translateY(0)}
+        }
+        .logo { text-align:center; margin-bottom:30px; }
+        .logo .icon {
+            width:72px; height:72px; border-radius:20px;
+            background:linear-gradient(135deg,#667eea,#764ba2);
+            display:inline-flex; align-items:center; justify-content:center;
+            font-size:36px; margin-bottom:14px;
+        }
+        .logo h1 { font-size:22px; color:#2d3748; font-weight:800; }
+        .logo p  { font-size:13px; color:#718096; margin-top:4px; }
+
+        .setup-badge {
+            background:#eef2ff; color:#667eea;
+            border:2px solid #667eea; border-radius:10px;
+            padding:10px 16px; font-size:13px; font-weight:700;
+            text-align:center; margin-bottom:24px;
+            display:flex; align-items:center; justify-content:center; gap:8px;
+        }
+
+        .form-group { margin-bottom:18px; }
+        .form-group label {
+            display:block; font-size:13px; font-weight:700;
+            color:#4a5568; margin-bottom:7px;
+        }
+        .form-group input {
+            width:100%; padding:13px 16px;
+            border:2px solid #e2e8f0; border-radius:12px;
+            font-size:15px; transition:border-color .2s;
+        }
+        .form-group input:focus { outline:none; border-color:#667eea; }
+        .form-group small { color:#a0aec0; font-size:12px; margin-top:5px; display:block; }
+
+        /* Password strength bar */
+        .strength-bar {
+            height:4px; border-radius:4px; margin-top:8px;
+            background:#e2e8f0; overflow:hidden;
+        }
+        .strength-fill {
+            height:100%; border-radius:4px;
+            transition:width .3s, background .3s;
+            width:0%;
+        }
+        .strength-label {
+            font-size:11px; margin-top:4px; font-weight:700;
+        }
+
+        .submit-btn {
+            width:100%; padding:14px;
+            background:linear-gradient(135deg,#667eea,#764ba2);
+            color:white; border:none; border-radius:12px;
+            font-size:16px; font-weight:700; cursor:pointer;
+            transition:opacity .2s; margin-top:8px;
+        }
+        .submit-btn:hover { opacity:.9; }
+        .submit-btn:disabled { opacity:.5; cursor:not-allowed; }
+
+        .error-box {
+            background:#fed7d7; color:#742a2a;
+            border-radius:10px; padding:12px 16px;
+            font-size:13px; font-weight:600; margin-bottom:20px;
+            display:flex; align-items:center; gap:8px;
+        }
+
+        .rules {
+            background:#f7fafc; border-radius:10px;
+            padding:14px 16px; margin-bottom:20px;
+        }
+        .rules h4 { font-size:13px; color:#4a5568; font-weight:700; margin-bottom:8px; }
+        .rules ul { list-style:none; }
+        .rules li {
+            font-size:12px; color:#718096; padding:2px 0;
+            display:flex; align-items:center; gap:6px;
+        }
+        .rules li.ok  { color:#38a169; }
+        .rules li.bad { color:#e53e3e; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="logo">
+        <div class="icon">🔐</div>
+        <h1>First-Time Setup</h1>
+        <p>Create your admin credentials to get started</p>
+    </div>
+
+    <div class="setup-badge">
+        🚀 One-time setup — credentials stored securely
+    </div>
+
+    {% if error %}
+    <div class="error-box">⚠️ {{ error }}</div>
+    {% endif %}
+
+    <form method="POST" id="setup-form">
+        <div class="form-group">
+            <label>👤 Admin Username</label>
+            <input type="text" name="username" id="username"
+                   placeholder="Choose a username (min 3 chars)"
+                   minlength="3" maxlength="30" required autofocus>
+            <small>Letters, numbers, underscores only</small>
+        </div>
+
+        <div class="form-group">
+            <label>🔒 Password</label>
+            <input type="password" name="password" id="password"
+                   placeholder="Choose a strong password (min 6 chars)"
+                   minlength="6" required oninput="checkStrength()">
+            <div class="strength-bar">
+                <div class="strength-fill" id="strength-fill"></div>
+            </div>
+            <div class="strength-label" id="strength-label" style="color:#a0aec0;">
+                Enter password
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>🔒 Confirm Password</label>
+            <input type="password" name="confirm" id="confirm"
+                   placeholder="Re-enter your password"
+                   required oninput="checkMatch()">
+            <small id="match-msg" style="color:#a0aec0;">—</small>
+        </div>
+
+        <div class="rules">
+            <h4>Password Requirements:</h4>
+            <ul>
+                <li id="r-len">⬜ At least 6 characters</li>
+                <li id="r-upper">⬜ At least one uppercase letter</li>
+                <li id="r-num">⬜ At least one number</li>
+            </ul>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;">
+
+        <div style="background:#eff6ff;border-radius:10px;padding:12px 14px;
+                    font-size:13px;color:#1d4ed8;font-weight:600;margin-bottom:16px;">
+            🛡️ Set a security question for password recovery (recommended)
+        </div>
+
+        <div class="form-group">
+            <label>🔐 Security Question</label>
+            <select name="security_question" style="width:100%;padding:13px 16px;
+                    border:2px solid #e2e8f0;border-radius:12px;font-size:14px;
+                    font-family:inherit;background:#f9fafb;cursor:pointer;">
+                <option value="">-- Select a question --</option>
+                <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                <option value="What was the name of your first pet?">What was the name of your first pet?</option>
+                <option value="What city were you born in?">What city were you born in?</option>
+                <option value="What is your favorite teacher's name?">What is your favorite teacher's name?</option>
+                <option value="What was the name of your primary school?">What was the name of your primary school?</option>
+                <option value="What is your favorite movie?">What is your favorite movie?</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>✏️ Your Answer</label>
+            <input type="text" name="security_answer"
+                   placeholder="Enter your answer (case-insensitive)">
+            <small style="color:#a0aec0;font-size:12px;margin-top:4px;display:block;">
+                This will be used to verify your identity if you forget your password
+            </small>
+        </div>
+
+        <button type="submit" class="submit-btn" id="submit-btn">
+            ✅ Create Admin Account
+        </button>
+    </form>
+</div>
+
+<script>
+    function checkStrength() {
+        const pw    = document.getElementById('password').value;
+        const fill  = document.getElementById('strength-fill');
+        const label = document.getElementById('strength-label');
+
+        let score = 0;
+        if (pw.length >= 6)          score++;
+        if (/[A-Z]/.test(pw))        score++;
+        if (/[0-9]/.test(pw))        score++;
+        if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+        const configs = [
+            { w:'0%',   bg:'#e2e8f0', txt:'',          col:'#a0aec0' },
+            { w:'25%',  bg:'#fc8181', txt:'Weak',       col:'#e53e3e' },
+            { w:'50%',  bg:'#f6ad55', txt:'Fair',       col:'#dd6b20' },
+            { w:'75%',  bg:'#63b3ed', txt:'Good',       col:'#3182ce' },
+            { w:'100%', bg:'#48bb78', txt:'Strong ✅',  col:'#38a169' },
+        ];
+        const c = configs[score];
+        fill.style.width      = c.w;
+        fill.style.background = c.bg;
+        label.textContent     = c.txt;
+        label.style.color     = c.col;
+
+        // Rule checks
+        setRule('r-len',   pw.length >= 6);
+        setRule('r-upper', /[A-Z]/.test(pw));
+        setRule('r-num',   /[0-9]/.test(pw));
+
+        checkMatch();
+    }
+
+    function setRule(id, ok) {
+        const el = document.getElementById(id);
+        const text = el.textContent.slice(2);
+        el.textContent = (ok ? '✅' : '⬜') + ' ' + text;
+        el.className   = ok ? 'ok' : '';
+    }
+
+    function checkMatch() {
+        const pw  = document.getElementById('password').value;
+        const cfm = document.getElementById('confirm').value;
+        const msg = document.getElementById('match-msg');
+        const btn = document.getElementById('submit-btn');
+
+        if (!cfm) {
+            msg.textContent = '—'; msg.style.color = '#a0aec0';
+            return;
+        }
+        if (pw === cfm) {
+            msg.textContent = '✅ Passwords match';
+            msg.style.color = '#38a169';
+            btn.disabled    = false;
+        } else {
+            msg.textContent = '❌ Passwords do not match';
+            msg.style.color = '#e53e3e';
+            btn.disabled    = true;
+        }
+    }
+</script>
+</body>
+</html>

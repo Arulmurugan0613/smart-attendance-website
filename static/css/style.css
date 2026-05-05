@@ -375,6 +375,63 @@ body {
     gap: 15px;
 }
 
+/* New photo card style */
+.enrolled-card-photo {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px;
+    background: #f7fafc;
+    border-radius: 12px;
+    border: 2px solid #e2e8f0;
+    transition: all 0.3s;
+}
+
+.enrolled-card-photo:hover {
+    border-color: #667eea;
+    background: #eef2ff;
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+}
+
+.enrolled-photo {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #667eea;
+    flex-shrink: 0;
+}
+
+.enrolled-photo-placeholder {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+    border: 3px solid #667eea;
+}
+
+.enrolled-info {
+    flex: 1;
+}
+
+.enrolled-name {
+    font-weight: 700;
+    font-size: 16px;
+    color: #2d3748;
+}
+
+.enrolled-status {
+    font-size: 13px;
+    color: #48bb78;
+    margin-top: 3px;
+}
+
 .enrolled-card {
     display: flex;
     align-items: center;
@@ -391,11 +448,6 @@ body {
 
 .enrolled-icon {
     font-size: 32px;
-}
-
-.enrolled-name {
-    font-weight: 600;
-    color: #333;
 }
 
 .enrolled-count {

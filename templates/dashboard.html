@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Smart Attendance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        body { background:#0f1117; min-height:100vh; }
+
+        /* ── Top navbar ── */
+        .navbar { background:rgba(15,17,23,.97); border-bottom:1px solid rgba(255,255,255,.07); }
+        .navbar .logo { color:#667eea; }
+        .nav-links a { color:#a0aec0; font-size:13px; }
+        .nav-links a:hover, .nav-links a.active { color:#667eea; }
+
+        /* ── Dashboard layout: sidebar + main ── */
+        .dash-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 0;
+            min-height: calc(100vh - 60px);
+        }
+
+        /* ── LEFT SIDEBAR ── */
+        .sidebar {
+            background: #1a1d27;
+            border-right: 1px solid rgba(255,255,255,.07);
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Sidebar nav links */
+        .sidebar-nav { display:flex; flex-direction:column; gap:4px; }
+        .sidebar-nav a {
+            display:flex; align-items:center; gap:10px;
+            padding:10px 14px; border-radius:10px;
+            color:#a0aec0; text-decoration:none; font-size:14px;
+            font-weight:600; transition:all .2s;
+        }
+        .sidebar-nav a:hover { background:rgba(102,126,234,.15); color:#667eea; }
+        .sidebar-nav a.active { background:rgba(102,126,234,.2); color:#667eea; }
+        .sidebar-nav a .nav-icon { font-size:16px; width:20px; text-align:center; }
+
+        .sidebar-divider {
+            border:none; border-top:1px solid rgba(255,255,255,.07);
+            margin:4px 0;
+        }
+
+        /* ── Mini Calendar ── */
+        .mini-cal {
+            background: rgba(255,255,255,.04);
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 14px;
+            padding: 16px;
+        }
+        .mini-cal-header {
+            display:flex; justify-content:space-between; align-items:center;
+            margin-bottom:12px;
+        }
+        .mini-cal-header span {
+            color:white; font-size:13px; font-weight:700;
+        }
+        .cal-nav-btn {
+            background:none; border:none; color:#a0aec0;
+            cursor:pointer; font-size:16px; padding:2px 6px;
+            border-radius:6px; transition:all .2s;
+        }
+        .cal-nav-btn:hover { background:rgba(255,255,255,.1); color:white; }
+
+        .mini-cal-grid {
+            display:grid; grid-template-columns:repeat(7,1fr); gap:2px;
+        }
+        .cal-day-lbl {
+            text-align:center; font-size:10px; color:#4a5568;
+            font-weight:700; padding:3px 0;
+        }
+        .cal-day {
+            aspect-ratio:1; border-radius:6px;
+            display:flex; align-items:center; justify-content:center;
+            font-size:11px; font-weight:600; cursor:pointer;
+            color:#718096; transition:all .2s;
+        }
+        .cal-day:hover { background:rgba(102,126,234,.3); color:white; }
+        .cal-day.today { background:#667eea; color:white; }
+        .cal-day.selected { background:rgba(102,126,234,.4); color:#667eea; border:1px solid #667eea; }
+        .cal-day.has-data { color:#48bb78; }
+        .cal-day.has-data.today { background:#667eea; color:white; }
+        .cal-day.empty { cursor:default; }
+        .cal-day.empty:hover { background:none; }
+
+        /* Selected date display */
+        .selected-date-display {
+            background:rgba(102,126,234,.1); border:1px solid rgba(102,126,234,.3);
+            border-radius:10px; padding:10px 12px; text-align:center;
+        }
+        .sdd-label { font-size:10px; color:#718096; font-weight:700; text-transform:uppercase; }
+        .sdd-value { font-size:14px; color:white; font-weight:800; margin-top:3px; }
+        .sdd-day   { font-size:11px; color:#667eea; margin-top:2px; }
+
+        /* Live badge */
+        .live-badge {
+            display:flex; align-items:center; gap:6px;
+            background:rgba(72,187,120,.1); color:#48bb78;
+            border:1px solid rgba(72,187,120,.3); border-radius:8px;
+            padding:8px 12px; font-size:12px; font-weight:700;
+        }
+        .live-dot {
+            width:7px; height:7px; border-radius:50%;
+            background:#48bb78; animation:pulse 1.5s infinite;
+        }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+        /* ── MAIN CONTENT ── */
+        .dash-main {
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .dash-title {
+            color:white; font-size:22px; font-weight:800;
+            margin-bottom:20px; display:flex; align-items:center; gap:10px;
+        }
+        .dash-title .dt-sub {
+            font-size:13px; color:#4a5568; font-weight:400; margin-left:4px;
+        }
+
+        /* KPI grid */
+        .kpi-grid {
+            display:grid;
+            grid-template-columns:repeat(3,1fr);
+            gap:14px; margin-bottom:20px;
+        }
+        .kpi-card {
+            border-radius:14px; padding:18px 16px;
+            color:white; position:relative; overflow:hidden;
+        }
+        .kpi-card::after {
+            content:''; position:absolute; right:-12px; bottom:-12px;
+            width:60px; height:60px; border-radius:50%;
+            background:rgba(255,255,255,.08);
+        }
+        .kpi-num  { font-size:34px; font-weight:800; line-height:1; }
+        .kpi-lbl  { font-size:11px; opacity:.85; margin-top:5px; }
+        .kpi-icon { font-size:22px; margin-bottom:6px; }
+        .kc-1 { background:linear-gradient(135deg,#48bb78,#2f855a); }
+        .kc-2 { background:linear-gradient(135deg,#fc8181,#c53030); }
+        .kc-3 { background:linear-gradient(135deg,#63b3ed,#2b6cb0); }
+        .kc-4 { background:linear-gradient(135deg,#f6ad55,#c05621); }
+        .kc-5 { background:linear-gradient(135deg,#b794f4,#6b46c1); }
+        .kc-6 { background:linear-gradient(135deg,#667eea,#764ba2); }
+
+        /* Charts */
+        .charts-row {
+            display:grid; grid-template-columns:2fr 1fr;
+            gap:16px; margin-bottom:20px;
+        }
+        .chart-panel {
+            background:rgba(255,255,255,.04);
+            border:1px solid rgba(255,255,255,.08);
+            border-radius:14px; padding:20px;
+        }
+        .chart-panel h4 {
+            color:white; font-size:14px; font-weight:700;
+            margin-bottom:14px; display:flex; align-items:center; gap:6px;
+        }
+        .chart-panel canvas { max-height:220px; }
+
+        /* Leaderboard */
+        .leaderboard {
+            background:rgba(255,255,255,.04);
+            border:1px solid rgba(255,255,255,.08);
+            border-radius:14px; padding:20px;
+        }
+        .leaderboard h4 {
+            color:white; font-size:14px; font-weight:700; margin-bottom:14px;
+        }
+        .lb-row {
+            display:flex; align-items:center; gap:12px;
+            padding:10px 0; border-bottom:1px solid rgba(255,255,255,.05);
+        }
+        .lb-row:last-child { border-bottom:none; }
+        .lb-rank {
+            width:24px; height:24px; border-radius:50%;
+            background:rgba(102,126,234,.25); color:#667eea;
+            display:flex; align-items:center; justify-content:center;
+            font-size:11px; font-weight:800; flex-shrink:0;
+        }
+        .lb-photo {
+            width:36px; height:36px; border-radius:50%;
+            object-fit:cover; border:2px solid #667eea; flex-shrink:0;
+        }
+        .lb-ph {
+            width:36px; height:36px; border-radius:50%;
+            background:linear-gradient(135deg,#667eea,#764ba2);
+            display:flex; align-items:center; justify-content:center;
+            font-size:15px; flex-shrink:0;
+        }
+        .lb-info { flex:1; }
+        .lb-name { color:white; font-weight:700; font-size:13px; }
+        .lb-sub  { color:#4a5568; font-size:11px; margin-top:1px; }
+        .lb-bar-wrap {
+            flex:1; background:rgba(255,255,255,.07);
+            border-radius:20px; height:6px; overflow:hidden;
+        }
+        .lb-bar { height:100%; border-radius:20px; transition:width .8s ease; }
+        .lb-pct { color:white; font-weight:800; font-size:13px; min-width:38px; text-align:right; }
+
+        .last-upd { color:#2d3748; font-size:11px; text-align:right; margin-top:12px; }
+
+        @media(max-width:1024px){
+            .dash-layout { grid-template-columns:1fr; }
+            .sidebar { display:none; }
+            .kpi-grid { grid-template-columns:repeat(2,1fr); }
+            .charts-row { grid-template-columns:1fr; }
+        }
+        @media(max-width:600px){
+            .kpi-grid { grid-template-columns:1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Top navbar -->
+<nav class="navbar">
+    <div class="container">
+        <h1 class="logo">📸 Smart Attendance</h1>
+        <ul class="nav-links">
+            <li><a href="/">Home</a></li>
+            <li><a href="/enroll">Enroll</a></li>
+            <li><a href="/attendance">Attendance</a></li>
+            <li><a href="/reports">Reports</a></li>
+            <li><a href="/dashboard" class="active">Dashboard</a></li>
+            <li><a href="/admin">Admin</a></li>
+            <li><a href="/logout" style="color:#fc8181;">Logout</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="dash-layout">
+
+    <!-- ── LEFT SIDEBAR ── -->
+    <aside class="sidebar">
+
+        <!-- Navigation -->
+        <nav class="sidebar-nav">
+            <a href="/"><span class="nav-icon">🏠</span> Home</a>
+            <a href="/enroll"><span class="nav-icon">👤</span> Enroll Face</a>
+            <a href="/attendance"><span class="nav-icon">✅</span> Attendance</a>
+            <a href="/reports"><span class="nav-icon">📋</span> Reports</a>
+            <a href="/dashboard" class="active"><span class="nav-icon">📊</span> Dashboard</a>
+            <a href="/admin"><span class="nav-icon">⚙️</span> Admin Panel</a>
+            <a href="/about"><span class="nav-icon">📘</span> About</a>
+            <hr class="sidebar-divider">
+            <a href="/logout" style="color:#fc8181;">
+                <span class="nav-icon">🚪</span> Logout
+            </a>
+        </nav>
+
+        <!-- Mini Calendar -->
+        <div class="mini-cal">
+            <div class="mini-cal-header">
+                <button class="cal-nav-btn" id="cal-prev">‹</button>
+                <span id="cal-month-label">May 2026</span>
+                <button class="cal-nav-btn" id="cal-next">›</button>
+            </div>
+            <div class="mini-cal-grid" id="cal-day-labels"></div>
+            <div class="mini-cal-grid" id="cal-days"></div>
+        </div>
+
+        <!-- Selected date display -->
+        <div class="selected-date-display">
+            <div class="sdd-label">Viewing Data For</div>
+            <div class="sdd-value" id="sdd-value">—</div>
+            <div class="sdd-day"   id="sdd-day">—</div>
+        </div>
+
+        <!-- Live badge -->
+        <div class="live-badge">
+            <div class="live-dot"></div>
+            LIVE — refreshes every 30s
+        </div>
+
+    </aside>
+
+    <!-- ── MAIN CONTENT ── -->
+    <main class="dash-main">
+
+        <div class="dash-title">
+            📊 Live Dashboard
+            <span class="dt-sub" id="dash-date-label">Today</span>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card kc-1">
+                <div class="kpi-icon">✅</div>
+                <div class="kpi-num" id="kpi-present">0</div>
+                <div class="kpi-lbl">Present</div>
+            </div>
+            <div class="kpi-card kc-2">
+                <div class="kpi-icon">❌</div>
+                <div class="kpi-num" id="kpi-absent">0</div>
+                <div class="kpi-lbl">Absent</div>
+            </div>
+            <div class="kpi-card kc-3">
+                <div class="kpi-icon">🔵</div>
+                <div class="kpi-num" id="kpi-onduty">0</div>
+                <div class="kpi-lbl">On Duty</div>
+            </div>
+            <div class="kpi-card kc-4">
+                <div class="kpi-icon">🟠</div>
+                <div class="kpi-num" id="kpi-leave">0</div>
+                <div class="kpi-lbl">Leave</div>
+            </div>
+            <div class="kpi-card kc-5">
+                <div class="kpi-icon">🟣</div>
+                <div class="kpi-num" id="kpi-permission">0</div>
+                <div class="kpi-lbl">Permission</div>
+            </div>
+            <div class="kpi-card kc-6">
+                <div class="kpi-icon">👥</div>
+                <div class="kpi-num" id="kpi-total">0</div>
+                <div class="kpi-lbl">Total Students</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-row">
+            <div class="chart-panel">
+                <h4>📈 7-Day Attendance Trend</h4>
+                <canvas id="trendChart"></canvas>
+            </div>
+            <div class="chart-panel">
+                <h4>🍩 Today's Distribution</h4>
+                <canvas id="donutChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="leaderboard">
+            <h4>🏆 Student Attendance % — Last 30 Days</h4>
+            <div id="leaderboard-list"></div>
+        </div>
+
+        <div class="last-upd" id="last-upd">Last updated: —</div>
+    </main>
+</div>
+
+<script>
+    // ── State ──────────────────────────────────────────────────────────────
+    const MONTHS = ['January','February','March','April','May','June',
+                    'July','August','September','October','November','December'];
+    const DAYS   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const FULL_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+    const today = new Date();
+    let calYear  = today.getFullYear();
+    let calMonth = today.getMonth();
+    let selectedDate = todayStr();
+    let calData  = {};
+    let trendChart = null, donutChart = null;
+
+    function todayStr() {
+        return `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+    }
+    function fmtDate(ds) {
+        const d = new Date(ds+'T00:00:00');
+        return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    }
+    function fmtDay(ds) {
+        const d = new Date(ds+'T00:00:00');
+        return FULL_DAYS[d.getDay()] + (ds === todayStr() ? ' — Today' : '');
+    }
+
+    // ── Mini Calendar ──────────────────────────────────────────────────────
+    function renderMiniCal() {
+        const labelsEl = document.getElementById('cal-day-labels');
+        const daysEl   = document.getElementById('cal-days');
+        document.getElementById('cal-month-label').textContent =
+            `${MONTHS[calMonth].slice(0,3)} ${calYear}`;
+
+        labelsEl.innerHTML = '';
+        DAYS.forEach(d => {
+            const el = document.createElement('div');
+            el.className = 'cal-day-lbl';
+            el.textContent = d;
+            labelsEl.appendChild(el);
+        });
+
+        daysEl.innerHTML = '';
+        const firstDay    = new Date(calYear, calMonth, 1).getDay();
+        const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+
+        for (let i=0; i<firstDay; i++) {
+            const el = document.createElement('div');
+            el.className = 'cal-day empty';
+            daysEl.appendChild(el);
+        }
+
+        for (let d=1; d<=daysInMonth; d++) {
+            const ds  = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const el  = document.createElement('div');
+            el.className = 'cal-day';
+            el.textContent = d;
+
+            if (ds === todayStr())    el.classList.add('today');
+            if (ds === selectedDate)  el.classList.add('selected');
+            if (calData[ds])          el.classList.add('has-data');
+
+            el.addEventListener('click', () => {
+                selectedDate = ds;
+                updateDateDisplay(ds);
+                renderMiniCal();
+                loadDashboard(ds);
+            });
+            daysEl.appendChild(el);
+        }
+    }
+
+    async function loadCalData() {
+        try {
+            const res  = await fetch(`/api/calendar_data?year=${calYear}&month=${calMonth+1}`);
+            const data = await res.json();
+            calData = data.data || {};
+            renderMiniCal();
+        } catch(e) { renderMiniCal(); }
+    }
+
+    document.getElementById('cal-prev').addEventListener('click', () => {
+        calMonth--;
+        if (calMonth < 0) { calMonth=11; calYear--; }
+        loadCalData();
+    });
+    document.getElementById('cal-next').addEventListener('click', () => {
+        calMonth++;
+        if (calMonth > 11) { calMonth=0; calYear++; }
+        loadCalData();
+    });
+
+    function updateDateDisplay(ds) {
+        document.getElementById('sdd-value').textContent = fmtDate(ds);
+        document.getElementById('sdd-day').textContent   = fmtDay(ds);
+        document.getElementById('dash-date-label').textContent =
+            ds === todayStr() ? '— Today' : `— ${ds}`;
+    }
+
+    // ── Dashboard data ─────────────────────────────────────────────────────
+    async function loadDashboard(date) {
+        date = date || selectedDate;
+        try {
+            const res  = await fetch('/api/dashboard_stats');
+            const data = await res.json();
+
+            const c = data.today_counts;
+            document.getElementById('kpi-present').textContent    = c['Present']    || 0;
+            document.getElementById('kpi-absent').textContent     = c['Absent']     || 0;
+            document.getElementById('kpi-onduty').textContent     = c['On Duty']    || 0;
+            document.getElementById('kpi-leave').textContent      = c['Leave']      || 0;
+            document.getElementById('kpi-permission').textContent = c['Permission'] || 0;
+            document.getElementById('kpi-total').textContent      = data.total_students;
+
+            // Trend chart
+            const labels  = data.trend.map(t => t.label);
+            const present = data.trend.map(t => t.present);
+            const absent  = data.trend.map(t => t.absent);
+
+            if (trendChart) trendChart.destroy();
+            trendChart = new Chart(document.getElementById('trendChart'), {
+                type:'bar',
+                data:{
+                    labels,
+                    datasets:[
+                        { label:'Present', data:present,
+                          backgroundColor:'rgba(72,187,120,.8)',
+                          borderColor:'#48bb78', borderWidth:2, borderRadius:5 },
+                        { label:'Absent',  data:absent,
+                          backgroundColor:'rgba(252,129,129,.8)',
+                          borderColor:'#fc8181', borderWidth:2, borderRadius:5 }
+                    ]
+                },
+                options:{
+                    responsive:true, maintainAspectRatio:true,
+                    plugins:{ legend:{ labels:{ color:'#a0aec0', font:{size:11} } } },
+                    scales:{
+                        x:{ ticks:{color:'#a0aec0',font:{size:10}}, grid:{color:'rgba(255,255,255,.04)'} },
+                        y:{ ticks:{color:'#a0aec0',font:{size:10}}, grid:{color:'rgba(255,255,255,.04)'},
+                            beginAtZero:true }
+                    }
+                }
+            });
+
+            // Donut chart
+            if (donutChart) donutChart.destroy();
+            donutChart = new Chart(document.getElementById('donutChart'), {
+                type:'doughnut',
+                data:{
+                    labels:['Present','Absent','On Duty','Leave','Permission'],
+                    datasets:[{
+                        data:[c['Present']||0,c['Absent']||0,c['On Duty']||0,
+                              c['Leave']||0,c['Permission']||0],
+                        backgroundColor:['#48bb78','#fc8181','#63b3ed','#f6ad55','#b794f4'],
+                        borderWidth:0, hoverOffset:6
+                    }]
+                },
+                options:{
+                    responsive:true, maintainAspectRatio:true, cutout:'65%',
+                    plugins:{
+                        legend:{ position:'bottom',
+                                 labels:{color:'#a0aec0',padding:10,font:{size:10}} }
+                    }
+                }
+            });
+
+            // Leaderboard
+            const lb = document.getElementById('leaderboard-list');
+            lb.innerHTML = '';
+            const sorted = [...data.student_stats].sort((a,b)=>b.percentage-a.percentage);
+            sorted.forEach((stu, idx) => {
+                const photoHTML = stu.has_photo
+                    ? `<img src="${stu.photo_url}" class="lb-photo" alt="${stu.name}">`
+                    : `<div class="lb-ph">👤</div>`;
+                const color = stu.percentage>=75 ? '#48bb78'
+                            : stu.percentage>=50 ? '#f6ad55' : '#fc8181';
+                lb.innerHTML += `
+                    <div class="lb-row">
+                        <div class="lb-rank">${idx+1}</div>
+                        ${photoHTML}
+                        <div class="lb-info">
+                            <div class="lb-name">${stu.name}</div>
+                            <div class="lb-sub">${stu.present}/${stu.total} days</div>
+                        </div>
+                        <div class="lb-bar-wrap">
+                            <div class="lb-bar"
+                                 style="width:${stu.percentage}%;background:${color}"></div>
+                        </div>
+                        <div class="lb-pct" style="color:${color}">${stu.percentage}%</div>
+                    </div>`;
+            });
+
+            document.getElementById('last-upd').textContent =
+                'Last updated: ' + new Date().toLocaleTimeString();
+
+        } catch(e) { console.error(e); }
+    }
+
+    // ── Init ───────────────────────────────────────────────────────────────
+    updateDateDisplay(selectedDate);
+    loadCalData();
+    loadDashboard(selectedDate);
+    setInterval(() => { loadDashboard(selectedDate); loadCalData(); }, 30000);
+</script>
+</body>
+</html>
