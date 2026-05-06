@@ -7,125 +7,126 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
-        body { background:#0f1117; min-height:100vh; }
+        body { background:#f5f6f8; min-height:100vh; }
 
         /* ── Top navbar ── */
-        .navbar { background:rgba(15,17,23,.97); border-bottom:1px solid rgba(255,255,255,.07); }
-        .navbar .logo { color:#667eea; }
-        .nav-links a { color:#a0aec0; font-size:13px; }
-        .nav-links a:hover, .nav-links a.active { color:#667eea; }
+        .navbar { background:#fff; border-bottom:1px solid #e2e8f0; }
+        .navbar .logo { color:#1e3a5f; }
+        .nav-links a { color:#4a5568; }
+        .nav-links a:hover { background:#f5f6f8; color:#1e3a5f; }
+        .nav-links a.active { background:#eff6ff; color:#3b82f6; }
 
         /* ── Dashboard layout: sidebar + main ── */
         .dash-layout {
             display: grid;
-            grid-template-columns: 260px 1fr;
+            grid-template-columns: 240px 1fr;
             gap: 0;
-            min-height: calc(100vh - 60px);
+            min-height: calc(100vh - 56px);
         }
 
         /* ── LEFT SIDEBAR ── */
         .sidebar {
-            background: #1a1d27;
-            border-right: 1px solid rgba(255,255,255,.07);
-            padding: 24px 16px;
+            background: #fff;
+            border-right: 1px solid #e2e8f0;
+            padding: 20px 14px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 16px;
         }
 
         /* Sidebar nav links */
-        .sidebar-nav { display:flex; flex-direction:column; gap:4px; }
+        .sidebar-nav { display:flex; flex-direction:column; gap:2px; }
         .sidebar-nav a {
             display:flex; align-items:center; gap:10px;
-            padding:10px 14px; border-radius:10px;
-            color:#a0aec0; text-decoration:none; font-size:14px;
-            font-weight:600; transition:all .2s;
+            padding:9px 12px; border-radius:8px;
+            color:#4a5568; text-decoration:none; font-size:13px;
+            font-weight:500; transition:all .15s;
         }
-        .sidebar-nav a:hover { background:rgba(102,126,234,.15); color:#667eea; }
-        .sidebar-nav a.active { background:rgba(102,126,234,.2); color:#667eea; }
-        .sidebar-nav a .nav-icon { font-size:16px; width:20px; text-align:center; }
+        .sidebar-nav a:hover { background:#f5f6f8; color:#1e3a5f; }
+        .sidebar-nav a.active { background:#eff6ff; color:#3b82f6; font-weight:600; }
+        .sidebar-nav a .nav-icon { font-size:15px; width:18px; text-align:center; }
 
         .sidebar-divider {
-            border:none; border-top:1px solid rgba(255,255,255,.07);
-            margin:4px 0;
+            border:none; border-top:1px solid #e2e8f0; margin:4px 0;
         }
 
         /* ── Mini Calendar ── */
         .mini-cal {
-            background: rgba(255,255,255,.04);
-            border: 1px solid rgba(255,255,255,.08);
-            border-radius: 14px;
-            padding: 16px;
+            background: #f5f6f8;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px;
         }
         .mini-cal-header {
             display:flex; justify-content:space-between; align-items:center;
-            margin-bottom:12px;
+            margin-bottom:10px;
         }
         .mini-cal-header span {
-            color:white; font-size:13px; font-weight:700;
+            color:#1a202c; font-size:12px; font-weight:700;
         }
         .cal-nav-btn {
-            background:none; border:none; color:#a0aec0;
-            cursor:pointer; font-size:16px; padding:2px 6px;
-            border-radius:6px; transition:all .2s;
+            background:none; border:none; color:#718096;
+            cursor:pointer; font-size:15px; padding:2px 6px;
+            border-radius:4px; transition:all .15s;
         }
-        .cal-nav-btn:hover { background:rgba(255,255,255,.1); color:white; }
+        .cal-nav-btn:hover { background:#e2e8f0; color:#1a202c; }
 
         .mini-cal-grid {
             display:grid; grid-template-columns:repeat(7,1fr); gap:2px;
         }
         .cal-day-lbl {
-            text-align:center; font-size:10px; color:#4a5568;
-            font-weight:700; padding:3px 0;
+            text-align:center; font-size:10px; color:#a0aec0;
+            font-weight:600; padding:3px 0;
         }
         .cal-day {
-            aspect-ratio:1; border-radius:6px;
+            aspect-ratio:1; border-radius:5px;
             display:flex; align-items:center; justify-content:center;
-            font-size:11px; font-weight:600; cursor:pointer;
-            color:#718096; transition:all .2s;
+            font-size:11px; font-weight:500; cursor:pointer;
+            color:#4a5568; transition:all .15s;
         }
-        .cal-day:hover { background:rgba(102,126,234,.3); color:white; }
-        .cal-day.today { background:#667eea; color:white; }
-        .cal-day.selected { background:rgba(102,126,234,.4); color:#667eea; border:1px solid #667eea; }
-        .cal-day.has-data { color:#48bb78; }
-        .cal-day.has-data.today { background:#667eea; color:white; }
+        .cal-day:hover { background:#e2e8f0; color:#1a202c; }
+        .cal-day.today { background:#1e3a5f; color:#fff; font-weight:700; }
+        .cal-day.selected { background:#eff6ff; color:#3b82f6; border:1px solid #bfdbfe; }
+        .cal-day.has-data { color:#276749; font-weight:600; }
+        .cal-day.has-data.today { background:#1e3a5f; color:#fff; }
         .cal-day.empty { cursor:default; }
         .cal-day.empty:hover { background:none; }
 
         /* Selected date display */
         .selected-date-display {
-            background:rgba(102,126,234,.1); border:1px solid rgba(102,126,234,.3);
-            border-radius:10px; padding:10px 12px; text-align:center;
+            background:#f5f6f8; border:1px solid #e2e8f0;
+            border-radius:8px; padding:10px 12px; text-align:center;
         }
-        .sdd-label { font-size:10px; color:#718096; font-weight:700; text-transform:uppercase; }
-        .sdd-value { font-size:14px; color:white; font-weight:800; margin-top:3px; }
-        .sdd-day   { font-size:11px; color:#667eea; margin-top:2px; }
+        .sdd-label { font-size:10px; color:#a0aec0; font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+        .sdd-value { font-size:13px; color:#1a202c; font-weight:700; margin-top:3px; }
+        .sdd-day   { font-size:11px; color:#3b82f6; margin-top:2px; }
 
         /* Live badge */
         .live-badge {
             display:flex; align-items:center; gap:6px;
-            background:rgba(72,187,120,.1); color:#48bb78;
-            border:1px solid rgba(72,187,120,.3); border-radius:8px;
-            padding:8px 12px; font-size:12px; font-weight:700;
+            background:#f0fff4; color:#276749;
+            border:1px solid #c6f6d5; border-radius:6px;
+            padding:7px 10px; font-size:11px; font-weight:600;
         }
         .live-dot {
-            width:7px; height:7px; border-radius:50%;
-            background:#48bb78; animation:pulse 1.5s infinite;
+            width:6px; height:6px; border-radius:50%;
+            background:#276749; animation:pulse 2s infinite;
         }
-        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
         /* ── MAIN CONTENT ── */
         .dash-main {
             padding: 24px;
             overflow-y: auto;
+            background: #f5f6f8;
         }
 
         .dash-title {
-            color:white; font-size:22px; font-weight:800;
-            margin-bottom:20px; display:flex; align-items:center; gap:10px;
+            color:#1a202c; font-size:20px; font-weight:700;
+            margin-bottom:20px; display:flex; align-items:center; gap:8px;
         }
         .dash-title .dt-sub {
-            font-size:13px; color:#4a5568; font-weight:400; margin-left:4px;
+            font-size:13px; color:#718096; font-weight:400;
         }
 
         /* KPI grid */
@@ -135,23 +136,21 @@
             gap:14px; margin-bottom:20px;
         }
         .kpi-card {
-            border-radius:14px; padding:18px 16px;
-            color:white; position:relative; overflow:hidden;
+            background:#fff; border:1px solid #e2e8f0;
+            border-radius:10px; padding:18px 16px;
+            box-shadow:0 1px 3px rgba(0,0,0,.06);
         }
-        .kpi-card::after {
-            content:''; position:absolute; right:-12px; bottom:-12px;
-            width:60px; height:60px; border-radius:50%;
-            background:rgba(255,255,255,.08);
-        }
-        .kpi-num  { font-size:34px; font-weight:800; line-height:1; }
-        .kpi-lbl  { font-size:11px; opacity:.85; margin-top:5px; }
-        .kpi-icon { font-size:22px; margin-bottom:6px; }
-        .kc-1 { background:linear-gradient(135deg,#48bb78,#2f855a); }
-        .kc-2 { background:linear-gradient(135deg,#fc8181,#c53030); }
-        .kc-3 { background:linear-gradient(135deg,#63b3ed,#2b6cb0); }
-        .kc-4 { background:linear-gradient(135deg,#f6ad55,#c05621); }
-        .kc-5 { background:linear-gradient(135deg,#b794f4,#6b46c1); }
-        .kc-6 { background:linear-gradient(135deg,#667eea,#764ba2); }
+        .kpi-num  { font-size:30px; font-weight:700; line-height:1; color:#1a202c; }
+        .kpi-lbl  { font-size:11px; color:#718096; margin-top:5px; font-weight:500; }
+        .kpi-icon { font-size:20px; margin-bottom:6px; }
+        /* Remove gradient backgrounds from KPI cards */
+        .kc-1,.kc-2,.kc-3,.kc-4,.kc-5,.kc-6 { background:#fff; }
+        .kc-1 .kpi-num { color:#276749; }
+        .kc-2 .kpi-num { color:#c53030; }
+        .kc-3 .kpi-num { color:#1d4ed8; }
+        .kc-4 .kpi-num { color:#c05621; }
+        .kc-5 .kpi-num { color:#553c9a; }
+        .kc-6 .kpi-num { color:#1e3a5f; }
 
         /* Charts */
         .charts-row {
@@ -159,57 +158,58 @@
             gap:16px; margin-bottom:20px;
         }
         .chart-panel {
-            background:rgba(255,255,255,.04);
-            border:1px solid rgba(255,255,255,.08);
-            border-radius:14px; padding:20px;
+            background:#fff; border:1px solid #e2e8f0;
+            border-radius:10px; padding:20px;
+            box-shadow:0 1px 3px rgba(0,0,0,.06);
         }
         .chart-panel h4 {
-            color:white; font-size:14px; font-weight:700;
-            margin-bottom:14px; display:flex; align-items:center; gap:6px;
+            color:#1a202c; font-size:13px; font-weight:700;
+            margin-bottom:14px;
         }
         .chart-panel canvas { max-height:220px; }
 
         /* Leaderboard */
         .leaderboard {
-            background:rgba(255,255,255,.04);
-            border:1px solid rgba(255,255,255,.08);
-            border-radius:14px; padding:20px;
+            background:#fff; border:1px solid #e2e8f0;
+            border-radius:10px; padding:20px;
+            box-shadow:0 1px 3px rgba(0,0,0,.06);
         }
         .leaderboard h4 {
-            color:white; font-size:14px; font-weight:700; margin-bottom:14px;
+            color:#1a202c; font-size:13px; font-weight:700; margin-bottom:14px;
         }
         .lb-row {
             display:flex; align-items:center; gap:12px;
-            padding:10px 0; border-bottom:1px solid rgba(255,255,255,.05);
+            padding:10px 0; border-bottom:1px solid #f0f4f8;
         }
         .lb-row:last-child { border-bottom:none; }
         .lb-rank {
             width:24px; height:24px; border-radius:50%;
-            background:rgba(102,126,234,.25); color:#667eea;
+            background:#f5f6f8; color:#4a5568;
             display:flex; align-items:center; justify-content:center;
-            font-size:11px; font-weight:800; flex-shrink:0;
+            font-size:11px; font-weight:700; flex-shrink:0;
+            border:1px solid #e2e8f0;
         }
         .lb-photo {
-            width:36px; height:36px; border-radius:50%;
-            object-fit:cover; border:2px solid #667eea; flex-shrink:0;
+            width:34px; height:34px; border-radius:50%;
+            object-fit:cover; border:1px solid #e2e8f0; flex-shrink:0;
         }
         .lb-ph {
-            width:36px; height:36px; border-radius:50%;
-            background:linear-gradient(135deg,#667eea,#764ba2);
+            width:34px; height:34px; border-radius:50%;
+            background:#1e3a5f; color:#fff;
             display:flex; align-items:center; justify-content:center;
-            font-size:15px; flex-shrink:0;
+            font-size:14px; flex-shrink:0;
         }
         .lb-info { flex:1; }
-        .lb-name { color:white; font-weight:700; font-size:13px; }
-        .lb-sub  { color:#4a5568; font-size:11px; margin-top:1px; }
+        .lb-name { color:#1a202c; font-weight:600; font-size:13px; }
+        .lb-sub  { color:#a0aec0; font-size:11px; margin-top:1px; }
         .lb-bar-wrap {
-            flex:1; background:rgba(255,255,255,.07);
+            flex:1; background:#f0f4f8;
             border-radius:20px; height:6px; overflow:hidden;
         }
-        .lb-bar { height:100%; border-radius:20px; transition:width .8s ease; }
-        .lb-pct { color:white; font-weight:800; font-size:13px; min-width:38px; text-align:right; }
+        .lb-bar { height:100%; border-radius:20px; transition:width .6s ease; }
+        .lb-pct { color:#1a202c; font-weight:700; font-size:13px; min-width:36px; text-align:right; }
 
-        .last-upd { color:#2d3748; font-size:11px; text-align:right; margin-top:12px; }
+        .last-upd { color:#a0aec0; font-size:11px; text-align:right; margin-top:12px; }
 
         @media(max-width:1024px){
             .dash-layout { grid-template-columns:1fr; }
@@ -470,25 +470,71 @@
 
             if (trendChart) trendChart.destroy();
             trendChart = new Chart(document.getElementById('trendChart'), {
-                type:'bar',
-                data:{
+                type: 'line',
+                data: {
                     labels,
-                    datasets:[
-                        { label:'Present', data:present,
-                          backgroundColor:'rgba(72,187,120,.8)',
-                          borderColor:'#48bb78', borderWidth:2, borderRadius:5 },
-                        { label:'Absent',  data:absent,
-                          backgroundColor:'rgba(252,129,129,.8)',
-                          borderColor:'#fc8181', borderWidth:2, borderRadius:5 }
+                    datasets: [
+                        {
+                            label: 'Present',
+                            data: present,
+                            borderColor: '#027a48',
+                            backgroundColor: 'rgba(2,122,72,.08)',
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#027a48',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: 'Absent',
+                            data: absent,
+                            borderColor: '#b42318',
+                            backgroundColor: 'rgba(180,35,24,.05)',
+                            borderWidth: 2,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#b42318',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }
                     ]
                 },
-                options:{
-                    responsive:true, maintainAspectRatio:true,
-                    plugins:{ legend:{ labels:{ color:'#a0aec0', font:{size:11} } } },
-                    scales:{
-                        x:{ ticks:{color:'#a0aec0',font:{size:10}}, grid:{color:'rgba(255,255,255,.04)'} },
-                        y:{ ticks:{color:'#a0aec0',font:{size:10}}, grid:{color:'rgba(255,255,255,.04)'},
-                            beginAtZero:true }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    animation: { duration: 600, easing: 'easeInOutQuart' },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#667085',
+                                font: { size: 11, family: 'Inter' },
+                                usePointStyle: true,
+                                pointStyleWidth: 8
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#fff',
+                            titleColor: '#101828',
+                            bodyColor: '#344054',
+                            borderColor: '#e4e7ec',
+                            borderWidth: 1,
+                            padding: 10,
+                            cornerRadius: 8
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#98a2b3', font: { size: 11 } },
+                            grid: { color: '#f2f4f7' }
+                        },
+                        y: {
+                            ticks: { color: '#98a2b3', font: { size: 11 } },
+                            grid: { color: '#f2f4f7' },
+                            beginAtZero: true
+                        }
                     }
                 }
             });
@@ -496,21 +542,43 @@
             // Donut chart
             if (donutChart) donutChart.destroy();
             donutChart = new Chart(document.getElementById('donutChart'), {
-                type:'doughnut',
-                data:{
-                    labels:['Present','Absent','On Duty','Leave','Permission'],
-                    datasets:[{
-                        data:[c['Present']||0,c['Absent']||0,c['On Duty']||0,
-                              c['Leave']||0,c['Permission']||0],
-                        backgroundColor:['#48bb78','#fc8181','#63b3ed','#f6ad55','#b794f4'],
-                        borderWidth:0, hoverOffset:6
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Absent', 'On Duty', 'Leave', 'Permission'],
+                    datasets: [{
+                        data: [c['Present']||0, c['Absent']||0, c['On Duty']||0,
+                               c['Leave']||0, c['Permission']||0],
+                        backgroundColor: ['#027a48','#b42318','#026aa2','#b54708','#5925dc'],
+                        borderWidth: 3,
+                        borderColor: '#fff',
+                        hoverOffset: 4
                     }]
                 },
-                options:{
-                    responsive:true, maintainAspectRatio:true, cutout:'65%',
-                    plugins:{
-                        legend:{ position:'bottom',
-                                 labels:{color:'#a0aec0',padding:10,font:{size:10}} }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    cutout: '68%',
+                    animation: { duration: 600 },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#667085',
+                                padding: 10,
+                                font: { size: 11, family: 'Inter' },
+                                usePointStyle: true,
+                                pointStyleWidth: 8
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#fff',
+                            titleColor: '#101828',
+                            bodyColor: '#344054',
+                            borderColor: '#e4e7ec',
+                            borderWidth: 1,
+                            padding: 10,
+                            cornerRadius: 8
+                        }
                     }
                 }
             });
@@ -551,7 +619,10 @@
     updateDateDisplay(selectedDate);
     loadCalData();
     loadDashboard(selectedDate);
-    setInterval(() => { loadDashboard(selectedDate); loadCalData(); }, 30000);
+    // Real-time: refresh every 5 seconds
+    setInterval(() => { loadDashboard(selectedDate); }, 5000);
+    // Calendar refresh every 30 seconds
+    setInterval(() => { loadCalData(); }, 30000);
 </script>
 </body>
 </html>
