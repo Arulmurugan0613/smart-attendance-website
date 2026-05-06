@@ -813,8 +813,14 @@ def api_check_registration():
 # MAIN
 # ─────────────────────────────────────────────────────────────────────────────
 
+# ─────────────────────────────────────────────────────────────────────────────
+# MAIN
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Fix: Call initialize_app() at module level so gunicorn picks it up
+initialize_app()
+
 if __name__ == '__main__':
-    initialize_app()
     creds = load_credentials()
     print("\n" + "="*60)
     print("SMART ATTENDANCE SYSTEM — FULL UPGRADE v2")
@@ -827,5 +833,8 @@ if __name__ == '__main__':
     print("✅  Live Dashboard with Mini Calendar Sidebar")
     print("✅  Student Registration & Delete")
     print("="*60)
-    print("\n🌐  http://localhost:5000\n")
-    app.run(debug=True, host='0.0.0.0', port=5000, threaded=True)
+    # Fix 1: Dynamic PORT for cloud (Railway/Render/Heroku)
+    port = int(os.environ.get("PORT", 5000))
+    print(f"\n🌐  http://localhost:{port}\n")
+    # Fix 2: debug=False for production
+    app.run(debug=False, host='0.0.0.0', port=port, threaded=True)
